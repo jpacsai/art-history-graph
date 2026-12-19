@@ -384,6 +384,7 @@ function applyTransform() {
     .data(validEdges)
     .join("path")
     .attr("class", (d) => `edge edge-${d.type}`)
+    .attr("marker-end", (d) => (d.type === "master" ? "url(#arrow-master)" : null))
     .attr("d", (d) => {
       const s = byId.get(d.source);
       const t = byId.get(d.target);
@@ -559,15 +560,19 @@ function renderDetailPanel() {
       const otherId = e.source === artist.id ? e.target : e.source;
       const other = graphData.nodes.find((n) => n.id === otherId);
       const label = EDGE_LABELS[e.type] || e.type;
+      const isMaster = e.type === "master";
+      const dirText = isMaster
+        ? (e.source === artist.id ? " → tanítványa" : " ← mestere")
+        : "";
       if (!other) {
-        return `<li><strong>${label}:</strong> ${escapeAttr(otherId)}</li>`;
+        return `<li><strong>${label}:</strong> ${escapeAttr(otherId)}${dirText ? `<span class="rel-dir">${dirText}</span>` : ""}</li>`;
       }
       return `
         <li>
           <span class="rel-type">${label}:</span>
           <button type="button" class="rel-link" data-artist-id="${escapeAttr(other.id)}">
             ${escapeAttr(other.name)} (${other.born})
-          </button>
+          </button>${dirText ? `<span class="rel-dir">${dirText}</span>` : ""}
         </li>`;
     })
     .join("");
