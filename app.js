@@ -26,6 +26,9 @@ let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
 let selectedId = null;
 let searchQuery = "";
+let currentView = "canvas";
+let sortBy = "year";
+let sortDir = "asc";
 let zoomScale = 1;
 let loadError = null;
 let totalWidth = BASE_RIGHT_X + BASE_RIGHT_PAD;
@@ -146,6 +149,36 @@ function applySvgDimensions() {
     .style("width", `${totalWidth}px`)
     .style("height", `${totalHeight}px`)
     .style("min-width", `${totalWidth}px`);
+}
+
+function setView(view) {
+  currentView = view === "list" ? "list" : "canvas";
+  const workspace = document.querySelector(".workspace");
+  const listView = document.getElementById("listView");
+  const canvasBtn = document.getElementById("viewCanvasBtn");
+  const listBtn = document.getElementById("viewListBtn");
+  const resetZoomBtn = document.getElementById("resetZoomBtn");
+  const exportSvgBtn = document.getElementById("exportSvgBtn");
+
+  if (workspace) workspace.dataset.view = currentView;
+  if (listView) listView.hidden = currentView !== "list";
+
+  canvasBtn.classList.toggle("is-active", currentView === "canvas");
+  canvasBtn.setAttribute("aria-pressed", String(currentView === "canvas"));
+  listBtn.classList.toggle("is-active", currentView === "list");
+  listBtn.setAttribute("aria-pressed", String(currentView === "list"));
+
+  resetZoomBtn.disabled = currentView !== "canvas";
+  exportSvgBtn.disabled = currentView !== "canvas";
+
+  if (currentView === "list") {
+    renderArtistList();
+  } else {
+    requestAnimationFrame(() => {
+      applyTransform();
+      if (selectedId) focusNode(selectedId);
+    });
+  }
 }
 
 function focusNode(nodeId) {
@@ -280,6 +313,82 @@ function applyTransform() {
   stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
 }
 
+function getFilteredAndSortedArtists() {
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = graphData.nodes.filter((d) => {
+    if (!q) return true;
+    return (
+      d.name.toLowerCase().includes(q) ||
+      (d.movement || "").toLowerCase().includes(q) ||
+      (d.note || "").toLowerCase().includes(q)
+    );
+  });
+
+  const factor = sortDir === "asc" ? 1 : -1;
+  return filtered.sort((a, b) => {
+    if (sortBy === "name") {
+      return a.name.localeCompare(b.name, "hu") * factor || (a.born - b.born) * factor;
+    }
+    return (a.born - b.born) * factor || a.name.localeCompare(b.name, "hu") * factor;
+  });
+}
+
+function updateSortButtons() {
+  const yearBtn = document.getElementById("sortYearBtn");
+  const nameBtn = document.getElementById("sortNameBtn");
+  const arrow = sortDir === "asc" ? "↑" : "↓";
+
+  yearBtn.classList.toggle("is-active", sortBy === "year");
+  nameBtn.classList.toggle("is-active", sortBy === "name");
+  yearBtn.textContent = sortBy === "year" ? `Év ${arrow}` : "Év";
+  nameBtn.textContent = sortBy === "name" ? `Név ${arrow}` : "Név";
+}
+
+function renderArtistList() {
+  updateSortButtons();
+  const container = document.getElementById("artistListContainer");
+  const countEl = document.getElementById("listCount");
+
+  if (loadError) {
+    countEl.textContent = "Hiba";
+    container.innerHTML = `
+      <div class="artist-card">
+        <p class="font-medium text-red-800">Nem sikerült betölteni az artists.json fájlt.</p>
+        <p class="note">${escapeAttr(loadError)}</p>
+      </div>`;
+    return;
+  }
+
+  const artists = getFilteredAndSortedArtists();
+  countEl.textContent = `${artists.length} művész`;
+
+  if (!artists.length) {
+    container.innerHTML = `<p class="text-stone-500 text-sm">Nincs találat a szűrésre.</p>`;
+    return;
+  }
+
+  container.innerHTML = artists
+    .map((artist) => {
+      const years = `${artist.born}–${artist.died ?? ""}`;
+      return `
+        <article class="artist-card ${artist.id === selectedId ? "is-selected" : ""}">
+          <div>
+            <div class="artist-card-header">
+              <h2>${escapeAttr(artist.name)}</h2>
+              ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+            </div>
+            <p class="meta">${years}${artist.movement ? ` · ${escapeAttr(artist.movement)}` : ""}</p>
+            ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
+            ${artist.note ? `<p class="note">${escapeAttr(artist.note)}</p>` : ""}
+          </div>
+          <button type="button" class="locate-btn" data-locate-id="${escapeAttr(artist.id)}">
+            Megjelenítés a hálózaton
+          </button>
+        </article>`;
+    })
+    .join("");
+}
+
 function updateSelection() {
   const q = searchQuery.trim().toLowerCase();
   const connected = new Set();
@@ -307,6 +416,9 @@ function updateSelection() {
     .classed("is-dimmed", (d) => selectedId && d.source !== selectedId && d.target !== selectedId);
 
   renderDetailPanel();
+  if (currentView === "list") {
+    renderArtistList();
+  }
 }
 
 function escapeAttr(value) {
@@ -380,6 +492,35 @@ function downloadFile(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
+document.getElementById("viewCanvasBtn").addEventListener("click", () => setView("canvas"));
+document.getElementById("viewListBtn").addEventListener("click", () => setView("list"));
+
+function handleSortClick(field) {
+  if (sortBy === field) {
+    sortDir = sortDir === "asc" ? "desc" : "asc";
+  } else {
+    sortBy = field;
+    sortDir = "asc";
+  }
+  renderArtistList();
+}
+
+document.getElementById("sortYearBtn").addEventListener("click", () => handleSortClick("year"));
+document.getElementById("sortNameBtn").addEventListener("click", () => handleSortClick("name"));
+
+document.getElementById("artistListContainer").addEventListener("click", (event) => {
+  const btn = event.target.closest(".locate-btn[data-locate-id]");
+  if (!btn) return;
+  const targetId = btn.getAttribute("data-locate-id");
+  if (!targetId) return;
+
+  selectedId = targetId;
+  setView("canvas");
+  requestAnimationFrame(() => {
+    focusNode(targetId);
+  });
+});
+
 document.getElementById("detailPanel").addEventListener("click", (event) => {
   const btn = event.target.closest(".rel-link[data-artist-id]");
   if (!btn) return;
@@ -407,7 +548,7 @@ canvasWrap.addEventListener("wheel", (event) => {
 }, { passive: false });
 
 window.addEventListener("resize", () => {
-  if (graphData.nodes.length) {
+  if (graphData.nodes.length && currentView === "canvas") {
     applyTransform();
   }
 }, { passive: true });
@@ -440,4 +581,7 @@ loadVersion()
   .then((data) => {
     graphData = data;
     renderGraph();
+    if (currentView === "list") {
+      renderArtistList();
+    }
   });
