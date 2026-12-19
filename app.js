@@ -23,6 +23,7 @@ const BASE_RIGHT_X = 3400;
 const BASE_RIGHT_PAD = 180;
 const ZOOM_MIN = 0.65;
 const ZOOM_MAX = 3.5;
+const STICKY_HEADER_HEIGHT = 64;
 
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
@@ -34,8 +35,8 @@ let sortDir = "asc";
 let zoomScale = 1;
 let loadError = null;
 let totalWidth = BASE_RIGHT_X + BASE_RIGHT_PAD;
-let totalHeight = 520;
-let isClampingScroll = false;
+let totalHeight = 420;
+let scrollClampTimer = null;
 
 const svg = d3.select("#graphSvg");
 const eraBandsLayer = d3.select("#eraBandsLayer");
@@ -102,7 +103,7 @@ function layoutNodes(nodes) {
   const sorted = [...nodes].sort((a, b) => a.born - b.born || a.name.localeCompare(b.name, "hu"));
   const laneEnds = [];
   const laneHeight = 52;
-  const topOffset = 104;
+  const topOffset = STICKY_HEADER_HEIGHT + 44;
   const gap = 24;
 
   return sorted.map((node) => {
@@ -139,9 +140,9 @@ function getEffectiveWidth() {
 function getEffectiveHeight() {
   const wrap = document.querySelector(".canvas-wrap");
   const viewHeight = wrap ? wrap.clientHeight : 0;
-  const maxLaneY = d3.max(positionedNodes, (n) => n.y) || 260;
-  const contentHeight = maxLaneY + 120;
-  return Math.max(contentHeight, Math.min(viewHeight, 520));
+  const maxLaneY = d3.max(positionedNodes, (n) => n.y) || (STICKY_HEADER_HEIGHT + 90);
+  const contentHeight = maxLaneY + 96;
+  return Math.max(contentHeight, Math.min(viewHeight || contentHeight, 360));
 }
 
 function getScaledX(effectiveWidth) {
@@ -162,62 +163,52 @@ function applySvgDimensions() {
     .style("min-width", `${totalWidth}px`);
 }
 
-function getNodeBoundsInViewport(wrap, xScale) {
-  if (!positionedNodes.length || !wrap) return null;
-  const labelPadding = 180 * zoomScale;
-  const minX = Math.max(0, (d3.min(positionedNodes, (n) => xScale(n.born)) ?? 0) - 60);
-  const maxX = (d3.max(positionedNodes, (n) => xScale(n.born)) ?? totalWidth) + labelPadding;
-  const spanWidth = Math.max(1, maxX - minX);
+function hasAnyNodeInViewport(wrap, xScale) {
+  if (!positionedNodes.length || !wrap) return true;
+  const left = wrap.scrollLeft;
+  const right = left + wrap.clientWidth;
+  const top = wrap.scrollTop + STICKY_HEADER_HEIGHT;
+  const bottom = wrap.scrollTop + wrap.clientHeight;
 
-  let minScrollLeft;
-  let maxScrollLeft;
-
-  if (spanWidth <= wrap.clientWidth) {
-    const center = (minX + maxX) / 2 - wrap.clientWidth / 2;
-    minScrollLeft = Math.max(0, center - 40);
-    maxScrollLeft = Math.max(0, center + 40);
-  } else {
-    minScrollLeft = Math.max(0, minX - 24);
-    maxScrollLeft = Math.max(0, maxX - wrap.clientWidth + 24);
-  }
-
-  const maxY = (d3.max(positionedNodes, (n) => n.y) ?? 260) + 90;
-  return {
-    minScrollLeft,
-    maxScrollLeft,
-    minScrollTop: 0,
-    maxScrollTop: Math.max(0, maxY - wrap.clientHeight)
-  };
+  return positionedNodes.some((n) => {
+    const nx = xScale(n.born);
+    const nw = n._labelWidth || 160;
+    const xVisible = nx + nw >= left && nx <= right;
+    const yVisible = n.y + 18 >= top && n.y - 18 <= bottom;
+    return xVisible && yVisible;
+  });
 }
 
-function clampCanvasScroll() {
+function snapToNearestNodeIfEmpty() {
   const wrap = document.querySelector(".canvas-wrap");
-  if (!wrap || isClampingScroll || !positionedNodes.length) return;
+  if (!wrap || !positionedNodes.length || currentView !== "canvas") return;
 
   const xScale = getScaledX(totalWidth);
-  const bounds = getNodeBoundsInViewport(wrap, xScale);
-  if (!bounds) return;
+  if (hasAnyNodeInViewport(wrap, xScale)) return;
 
-  const maxLeft = Math.min(Math.max(0, wrap.scrollWidth - wrap.clientWidth), bounds.maxScrollLeft);
-  const minLeft = Math.min(maxLeft, bounds.minScrollLeft);
-  const maxTop = Math.min(Math.max(0, wrap.scrollHeight - wrap.clientHeight), bounds.maxScrollTop);
+  const centerX = wrap.scrollLeft + wrap.clientWidth * 0.5;
+  let nearest = positionedNodes[0];
+  let bestDist = Infinity;
 
-  let nextLeft = wrap.scrollLeft;
-  let nextTop = wrap.scrollTop;
-
-  if (nextLeft < minLeft) nextLeft = minLeft;
-  if (nextLeft > maxLeft) nextLeft = maxLeft;
-  if (nextTop < 0) nextTop = 0;
-  if (nextTop > maxTop) nextTop = maxTop;
-
-  if (nextLeft !== wrap.scrollLeft || nextTop !== wrap.scrollTop) {
-    isClampingScroll = true;
-    wrap.scrollLeft = nextLeft;
-    wrap.scrollTop = nextTop;
-    requestAnimationFrame(() => {
-      isClampingScroll = false;
-    });
+  for (const n of positionedNodes) {
+    const dist = Math.abs(xScale(n.born) - centerX);
+    if (dist < bestDist) {
+      bestDist = dist;
+      nearest = n;
+    }
   }
+
+  const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+  const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+  const targetLeft = Math.max(0, Math.min(maxScrollLeft, xScale(nearest.born) - wrap.clientWidth * 0.35));
+  const targetTop = Math.max(0, Math.min(maxScrollTop, nearest.y - wrap.clientHeight * 0.45));
+
+  wrap.scrollTo({ left: targetLeft, top: targetTop, behavior: "smooth" });
+}
+
+function scheduleEmptyViewportCheck() {
+  if (scrollClampTimer) clearTimeout(scrollClampTimer);
+  scrollClampTimer = setTimeout(snapToNearestNodeIfEmpty, 260);
 }
 
 function setZoomScale(nextScale, anchorClientX = null) {
@@ -239,7 +230,7 @@ function setZoomScale(nextScale, anchorClientX = null) {
   if (wrap) {
     const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
     wrap.scrollLeft = Math.max(0, Math.min(maxScrollLeft, ratio * totalWidth - localX));
-    clampCanvasScroll();
+    scheduleEmptyViewportCheck();
   }
 }
 
@@ -274,7 +265,7 @@ function setView(view) {
     requestAnimationFrame(() => {
       applyTransform();
       if (selectedId) focusNode(selectedId);
-      else clampCanvasScroll();
+      else snapToNearestNodeIfEmpty();
     });
   }
 }
@@ -338,7 +329,6 @@ function renderGraph() {
 
   applyTransform();
   updateSelection();
-  clampCanvasScroll();
 }
 
 function applyTransform() {
@@ -654,7 +644,7 @@ const canvasWrap = document.querySelector(".canvas-wrap");
 canvasWrap?.addEventListener("scroll", () => {
   const scrollTop = canvasWrap.scrollTop;
   stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
-  clampCanvasScroll();
+  scheduleEmptyViewportCheck();
 }, { passive: true });
 
 canvasWrap?.addEventListener("wheel", (event) => {
@@ -699,7 +689,7 @@ canvasWrap?.addEventListener("touchend", (event) => {
 window.addEventListener("resize", () => {
   if (graphData.nodes.length && currentView === "canvas") {
     applyTransform();
-    clampCanvasScroll();
+    scheduleEmptyViewportCheck();
   }
 }, { passive: true });
 
