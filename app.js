@@ -21,6 +21,8 @@ const TIMELINE_END = 2026;
 const BASE_LEFT_PAD = 90;
 const BASE_RIGHT_X = 3400;
 const BASE_RIGHT_PAD = 180;
+const ZOOM_MIN = 0.65;
+const ZOOM_MAX = 3.5;
 
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
@@ -151,6 +153,54 @@ function applySvgDimensions() {
     .style("min-width", `${totalWidth}px`);
 }
 
+function setZoomScale(nextScale, anchorClientX = null) {
+  const wrap = document.querySelector(".canvas-wrap");
+  const clamped = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, nextScale));
+  if (Math.abs(clamped - zoomScale) < 0.001) return;
+
+  const prevWidth = totalWidth;
+  const prevScrollLeft = wrap ? wrap.scrollLeft : 0;
+  const rect = wrap ? wrap.getBoundingClientRect() : null;
+  const localX = anchorClientX !== null && rect
+    ? Math.max(0, anchorClientX - rect.left)
+    : (wrap ? wrap.clientWidth * 0.5 : 0);
+  const ratio = prevWidth > 0 ? (prevScrollLeft + localX) / prevWidth : 0;
+
+  zoomScale = clamped;
+  applyTransform();
+
+  if (wrap) {
+    const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    wrap.scrollLeft = Math.max(0, Math.min(maxScrollLeft, ratio * totalWidth - localX));
+  }
+}
+
+function ensureZoomButtons() {
+  const controls = document.querySelector(".toolbar-controls");
+  const resetBtn = document.getElementById("resetZoomBtn");
+  if (!controls || !resetBtn || document.getElementById("zoomInBtn")) return;
+
+  const zoomOutBtn = document.createElement("button");
+  zoomOutBtn.id = "zoomOutBtn";
+  zoomOutBtn.type = "button";
+  zoomOutBtn.textContent = "−";
+  zoomOutBtn.title = "Kicsinyítés";
+  zoomOutBtn.setAttribute("aria-label", "Kicsinyítés");
+
+  const zoomInBtn = document.createElement("button");
+  zoomInBtn.id = "zoomInBtn";
+  zoomInBtn.type = "button";
+  zoomInBtn.textContent = "+";
+  zoomInBtn.title = "Nagyítás";
+  zoomInBtn.setAttribute("aria-label", "Nagyítás");
+
+  controls.insertBefore(zoomOutBtn, resetBtn);
+  controls.insertBefore(zoomInBtn, resetBtn);
+
+  zoomOutBtn.addEventListener("click", () => setZoomScale(zoomScale / 1.2));
+  zoomInBtn.addEventListener("click", () => setZoomScale(zoomScale * 1.2));
+}
+
 function setView(view) {
   currentView = view === "list" ? "list" : "canvas";
   const workspace = document.querySelector(".workspace");
@@ -158,6 +208,8 @@ function setView(view) {
   const canvasBtn = document.getElementById("viewCanvasBtn");
   const listBtn = document.getElementById("viewListBtn");
   const resetZoomBtn = document.getElementById("resetZoomBtn");
+  const zoomInBtn = document.getElementById("zoomInBtn");
+  const zoomOutBtn = document.getElementById("zoomOutBtn");
   const exportSvgBtn = document.getElementById("exportSvgBtn");
 
   if (workspace) workspace.dataset.view = currentView;
@@ -168,8 +220,11 @@ function setView(view) {
   listBtn.classList.toggle("is-active", currentView === "list");
   listBtn.setAttribute("aria-pressed", String(currentView === "list"));
 
-  resetZoomBtn.disabled = currentView !== "canvas";
-  exportSvgBtn.disabled = currentView !== "canvas";
+  const isCanvas = currentView === "canvas";
+  resetZoomBtn.disabled = !isCanvas;
+  if (zoomInBtn) zoomInBtn.disabled = !isCanvas;
+  if (zoomOutBtn) zoomOutBtn.disabled = !isCanvas;
+  exportSvgBtn.disabled = !isCanvas;
 
   if (currentView === "list") {
     renderArtistList();
@@ -502,6 +557,8 @@ function downloadFile(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
+ensureZoomButtons();
+
 document.getElementById("viewCanvasBtn").addEventListener("click", () => setView("canvas"));
 document.getElementById("viewListBtn").addEventListener("click", () => setView("list"));
 
@@ -553,9 +610,41 @@ canvasWrap.addEventListener("wheel", (event) => {
   if (!(event.ctrlKey || event.metaKey)) return;
   event.preventDefault();
   const factor = event.deltaY < 0 ? 1.15 : 0.87;
-  zoomScale = Math.max(0.65, Math.min(3.5, zoomScale * factor));
-  applyTransform();
+  setZoomScale(zoomScale * factor, event.clientX);
 }, { passive: false });
+
+// Kétujjas csippentés (pinch-to-zoom) iPad/érintőképernyőhöz
+let pinchStartDist = 0;
+let pinchStartScale = 1;
+let pinchAnchorX = null;
+
+function touchDistance(t1, t2) {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+canvasWrap.addEventListener("touchstart", (event) => {
+  if (event.touches.length === 2 && currentView === "canvas") {
+    pinchStartDist = touchDistance(event.touches[0], event.touches[1]);
+    pinchStartScale = zoomScale;
+    pinchAnchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+  }
+}, { passive: true });
+
+canvasWrap.addEventListener("touchmove", (event) => {
+  if (event.touches.length === 2 && pinchStartDist > 0 && currentView === "canvas") {
+    event.preventDefault();
+    const dist = touchDistance(event.touches[0], event.touches[1]);
+    const anchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+    setZoomScale(pinchStartScale * (dist / pinchStartDist), anchorX || pinchAnchorX);
+  }
+}, { passive: false });
+
+canvasWrap.addEventListener("touchend", (event) => {
+  if (event.touches.length < 2) {
+    pinchStartDist = 0;
+    pinchAnchorX = null;
+  }
+}, { passive: true });
 
 window.addEventListener("resize", () => {
   if (graphData.nodes.length && currentView === "canvas") {
