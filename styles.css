@@ -123,22 +123,26 @@ body {
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: 1fr 310px;
+  grid-template-columns: minmax(0, 1fr) 310px;
   min-height: 0;
+  width: 100%;
+  overflow: hidden;
 }
 
 .canvas-wrap {
   overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   position: relative;
   background: var(--bg);
+  min-width: 0;
   min-height: 62vh;
 }
 
 #graphSvg {
   display: block;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 
 #stickyBg {
@@ -229,6 +233,7 @@ body {
   background: var(--panel);
   padding: 16px;
   overflow-y: auto;
+  min-width: 0;
 }
 
 .panel-card h2 {
@@ -340,8 +345,8 @@ body {
 
 @media (max-width: 960px) {
   .workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
   }
 
   .canvas-wrap {
@@ -372,6 +377,7 @@ body {
     display: block;
     height: auto;
     min-height: 0;
+    overflow: visible;
   }
 
   .canvas-wrap {
