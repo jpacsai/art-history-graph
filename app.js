@@ -175,32 +175,6 @@ function setZoomScale(nextScale, anchorClientX = null) {
   }
 }
 
-function ensureZoomButtons() {
-  const controls = document.querySelector(".toolbar-controls");
-  const resetBtn = document.getElementById("resetZoomBtn");
-  if (!controls || !resetBtn || document.getElementById("zoomInBtn")) return;
-
-  const zoomOutBtn = document.createElement("button");
-  zoomOutBtn.id = "zoomOutBtn";
-  zoomOutBtn.type = "button";
-  zoomOutBtn.textContent = "−";
-  zoomOutBtn.title = "Kicsinyítés";
-  zoomOutBtn.setAttribute("aria-label", "Kicsinyítés");
-
-  const zoomInBtn = document.createElement("button");
-  zoomInBtn.id = "zoomInBtn";
-  zoomInBtn.type = "button";
-  zoomInBtn.textContent = "+";
-  zoomInBtn.title = "Nagyítás";
-  zoomInBtn.setAttribute("aria-label", "Nagyítás");
-
-  controls.insertBefore(zoomOutBtn, resetBtn);
-  controls.insertBefore(zoomInBtn, resetBtn);
-
-  zoomOutBtn.addEventListener("click", () => setZoomScale(zoomScale / 1.2));
-  zoomInBtn.addEventListener("click", () => setZoomScale(zoomScale * 1.2));
-}
-
 function setView(view) {
   currentView = view === "list" ? "list" : "canvas";
   const workspace = document.querySelector(".workspace");
@@ -215,16 +189,16 @@ function setView(view) {
   if (workspace) workspace.dataset.view = currentView;
   if (listView) listView.hidden = currentView !== "list";
 
-  canvasBtn.classList.toggle("is-active", currentView === "canvas");
-  canvasBtn.setAttribute("aria-pressed", String(currentView === "canvas"));
-  listBtn.classList.toggle("is-active", currentView === "list");
-  listBtn.setAttribute("aria-pressed", String(currentView === "list"));
+  canvasBtn?.classList.toggle("is-active", currentView === "canvas");
+  canvasBtn?.setAttribute("aria-pressed", String(currentView === "canvas"));
+  listBtn?.classList.toggle("is-active", currentView === "list");
+  listBtn?.setAttribute("aria-pressed", String(currentView === "list"));
 
   const isCanvas = currentView === "canvas";
-  resetZoomBtn.disabled = !isCanvas;
+  if (resetZoomBtn) resetZoomBtn.disabled = !isCanvas;
   if (zoomInBtn) zoomInBtn.disabled = !isCanvas;
   if (zoomOutBtn) zoomOutBtn.disabled = !isCanvas;
-  exportSvgBtn.disabled = !isCanvas;
+  if (exportSvgBtn) exportSvgBtn.disabled = !isCanvas;
 
   if (currentView === "list") {
     renderArtistList();
@@ -393,10 +367,10 @@ function updateSortButtons() {
   const nameBtn = document.getElementById("sortNameBtn");
   const arrow = sortDir === "asc" ? "↑" : "↓";
 
-  yearBtn.classList.toggle("is-active", sortBy === "year");
-  nameBtn.classList.toggle("is-active", sortBy === "name");
-  yearBtn.textContent = sortBy === "year" ? `Év ${arrow}` : "Év";
-  nameBtn.textContent = sortBy === "name" ? `Név ${arrow}` : "Név";
+  yearBtn?.classList.toggle("is-active", sortBy === "year");
+  nameBtn?.classList.toggle("is-active", sortBy === "name");
+  if (yearBtn) yearBtn.textContent = sortBy === "year" ? `Év ${arrow}` : "Év";
+  if (nameBtn) nameBtn.textContent = sortBy === "name" ? `Név ${arrow}` : "Név";
 }
 
 function renderArtistList() {
@@ -405,21 +379,25 @@ function renderArtistList() {
   const countEl = document.getElementById("listCount");
 
   if (loadError) {
-    countEl.textContent = "Hiba";
-    container.innerHTML = `
-      <div class="artist-row is-error">
-        <div class="artist-row-content">
-          <div class="artist-row-line1">
-            <strong class="text-red-800">Nem sikerült betölteni az artists.json fájlt.</strong>
+    if (countEl) countEl.textContent = "Hiba";
+    if (container) {
+      container.innerHTML = `
+        <div class="artist-row is-error">
+          <div class="artist-row-content">
+            <div class="artist-row-line1">
+              <strong class="text-red-800">Nem sikerült betölteni az artists.json fájlt.</strong>
+            </div>
+            <div class="artist-row-line2">${escapeAttr(loadError)}</div>
           </div>
-          <div class="artist-row-line2">${escapeAttr(loadError)}</div>
-        </div>
-      </div>`;
+        </div>`;
+    }
     return;
   }
 
   const artists = getFilteredAndSortedArtists();
-  countEl.textContent = `${artists.length} művész`;
+  if (countEl) countEl.textContent = `${artists.length} művész`;
+
+  if (!container) return;
 
   if (!artists.length) {
     container.innerHTML = `<div class="artist-row"><div class="artist-row-line1">Nincs találat a szűrésre.</div></div>`;
@@ -492,6 +470,7 @@ function escapeAttr(value) {
 
 function renderDetailPanel() {
   const panel = document.getElementById("detailPanel");
+  if (!panel) return;
 
   if (loadError) {
     panel.innerHTML = `
@@ -557,10 +536,11 @@ function downloadFile(filename, content, mime) {
   URL.revokeObjectURL(url);
 }
 
-ensureZoomButtons();
+document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
+document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
 
-document.getElementById("viewCanvasBtn").addEventListener("click", () => setView("canvas"));
-document.getElementById("viewListBtn").addEventListener("click", () => setView("list"));
+document.getElementById("zoomOutBtn")?.addEventListener("click", () => setZoomScale(zoomScale / 1.2));
+document.getElementById("zoomInBtn")?.addEventListener("click", () => setZoomScale(zoomScale * 1.2));
 
 function handleSortClick(field) {
   if (sortBy === field) {
@@ -572,10 +552,10 @@ function handleSortClick(field) {
   renderArtistList();
 }
 
-document.getElementById("sortYearBtn").addEventListener("click", () => handleSortClick("year"));
-document.getElementById("sortNameBtn").addEventListener("click", () => handleSortClick("name"));
+document.getElementById("sortYearBtn")?.addEventListener("click", () => handleSortClick("year"));
+document.getElementById("sortNameBtn")?.addEventListener("click", () => handleSortClick("name"));
 
-document.getElementById("artistListContainer").addEventListener("click", (event) => {
+document.getElementById("artistListContainer")?.addEventListener("click", (event) => {
   const btn = event.target.closest(".locate-btn[data-locate-id]");
   if (!btn) return;
   const targetId = btn.getAttribute("data-locate-id");
@@ -588,7 +568,7 @@ document.getElementById("artistListContainer").addEventListener("click", (event)
   });
 });
 
-document.getElementById("detailPanel").addEventListener("click", (event) => {
+document.getElementById("detailPanel")?.addEventListener("click", (event) => {
   const btn = event.target.closest(".rel-link[data-artist-id]");
   if (!btn) return;
   const targetId = btn.getAttribute("data-artist-id");
@@ -601,12 +581,12 @@ svg.on("click", () => {
 });
 
 const canvasWrap = document.querySelector(".canvas-wrap");
-canvasWrap.addEventListener("scroll", () => {
+canvasWrap?.addEventListener("scroll", () => {
   const scrollTop = canvasWrap.scrollTop;
   stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
 }, { passive: true });
 
-canvasWrap.addEventListener("wheel", (event) => {
+canvasWrap?.addEventListener("wheel", (event) => {
   if (!(event.ctrlKey || event.metaKey)) return;
   event.preventDefault();
   const factor = event.deltaY < 0 ? 1.15 : 0.87;
@@ -622,7 +602,7 @@ function touchDistance(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 }
 
-canvasWrap.addEventListener("touchstart", (event) => {
+canvasWrap?.addEventListener("touchstart", (event) => {
   if (event.touches.length === 2 && currentView === "canvas") {
     pinchStartDist = touchDistance(event.touches[0], event.touches[1]);
     pinchStartScale = zoomScale;
@@ -630,7 +610,7 @@ canvasWrap.addEventListener("touchstart", (event) => {
   }
 }, { passive: true });
 
-canvasWrap.addEventListener("touchmove", (event) => {
+canvasWrap?.addEventListener("touchmove", (event) => {
   if (event.touches.length === 2 && pinchStartDist > 0 && currentView === "canvas") {
     event.preventDefault();
     const dist = touchDistance(event.touches[0], event.touches[1]);
@@ -639,7 +619,7 @@ canvasWrap.addEventListener("touchmove", (event) => {
   }
 }, { passive: false });
 
-canvasWrap.addEventListener("touchend", (event) => {
+canvasWrap?.addEventListener("touchend", (event) => {
   if (event.touches.length < 2) {
     pinchStartDist = 0;
     pinchAnchorX = null;
@@ -652,28 +632,28 @@ window.addEventListener("resize", () => {
   }
 }, { passive: true });
 
-document.getElementById("searchInput").addEventListener("input", (e) => {
+document.getElementById("searchInput")?.addEventListener("input", (e) => {
   searchQuery = e.target.value;
   updateSelection();
 });
 
-document.getElementById("resetZoomBtn").addEventListener("click", () => {
+document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
   zoomScale = 1;
   applyTransform();
-  canvasWrap.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+  canvasWrap?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
 });
 
-document.getElementById("exportJsonBtn").addEventListener("click", () => {
+document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
   downloadFile("artists.json", JSON.stringify(graphData, null, 2), "application/json");
 });
 
-document.getElementById("exportSvgBtn").addEventListener("click", () => {
+document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
   const serializer = new XMLSerializer();
   const source = serializer.serializeToString(svg.node());
   downloadFile("art_history_graph.svg", source, "image/svg+xml;charset=utf-8");
 });
 
-document.getElementById("printBtn").addEventListener("click", () => window.print());
+document.getElementById("printBtn")?.addEventListener("click", () => window.print());
 
 loadVersion()
   .then((version) => loadGraphData(version))
