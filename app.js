@@ -164,16 +164,29 @@ function applySvgDimensions() {
 
 function getNodeBoundsInViewport(wrap, xScale) {
   if (!positionedNodes.length || !wrap) return null;
-  const minX = d3.min(positionedNodes, (n) => xScale(n.born)) ?? 0;
-  const maxX = d3.max(positionedNodes, (n) => xScale(n.born) + (n._labelWidth || 160)) ?? totalWidth;
-  const minY = d3.min(positionedNodes, (n) => n.y) ?? 104;
-  const maxY = d3.max(positionedNodes, (n) => n.y) ?? 260;
+  const labelPadding = 180 * zoomScale;
+  const minX = Math.max(0, (d3.min(positionedNodes, (n) => xScale(n.born)) ?? 0) - 60);
+  const maxX = (d3.max(positionedNodes, (n) => xScale(n.born)) ?? totalWidth) + labelPadding;
+  const spanWidth = Math.max(1, maxX - minX);
 
+  let minScrollLeft;
+  let maxScrollLeft;
+
+  if (spanWidth <= wrap.clientWidth) {
+    const center = (minX + maxX) / 2 - wrap.clientWidth / 2;
+    minScrollLeft = Math.max(0, center - 40);
+    maxScrollLeft = Math.max(0, center + 40);
+  } else {
+    minScrollLeft = Math.max(0, minX - 24);
+    maxScrollLeft = Math.max(0, maxX - wrap.clientWidth + 24);
+  }
+
+  const maxY = (d3.max(positionedNodes, (n) => n.y) ?? 260) + 90;
   return {
-    minScrollLeft: Math.max(0, minX - wrap.clientWidth * 0.75),
-    maxScrollLeft: Math.max(0, maxX - wrap.clientWidth * 0.25),
+    minScrollLeft,
+    maxScrollLeft,
     minScrollTop: 0,
-    maxScrollTop: Math.max(0, maxY + 90 - wrap.clientHeight)
+    maxScrollTop: Math.max(0, maxY - wrap.clientHeight)
   };
 }
 
