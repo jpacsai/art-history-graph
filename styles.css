@@ -146,6 +146,11 @@ body {
   background: #f4f1ea;
 }
 
+.toolbar-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .view-toggle button.is-active:hover,
 .sort-btn.is-active:hover {
   background: #292524;
@@ -292,7 +297,7 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 20px 28px;
+  padding: 14px 20px 28px;
   background: var(--bg);
 }
 
@@ -305,8 +310,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0 12px;
-  background: linear-gradient(to bottom, var(--bg) 82%, rgba(250, 249, 246, 0));
+  padding: 6px 0 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
 }
 
 .list-sort-group {
@@ -323,20 +330,15 @@ body {
 }
 
 .artist-grid {
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--panel);
   overflow: hidden;
 }
 
 .artist-row {
-  display: grid;
-  grid-template-columns: minmax(190px, 1.35fr) minmax(170px, 1.25fr) minmax(200px, 2.2fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -345,66 +347,71 @@ body {
 }
 
 .artist-row:hover {
-  background: #faf8f4;
+  background: #f8f6f1;
 }
 
 .artist-row.is-selected {
-  background: #fff6f3;
+  background: #fff4f0;
 }
 
-.artist-row-main {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+.artist-row td {
+  padding: 11px 14px;
+  vertical-align: middle;
+  font-size: 0.875rem;
 }
 
-.artist-row h2 {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 700;
-}
-
-.artist-row-years {
-  font-size: 0.85rem;
-  color: var(--muted);
+.col-name {
   white-space: nowrap;
+  font-weight: 600;
 }
 
-.artist-row-details {
-  min-width: 0;
-  font-size: 0.85rem;
-  line-height: 1.4;
+.col-name .badge-hu {
+  margin-left: 7px;
+  vertical-align: middle;
+}
+
+.col-years {
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.col-movement {
   color: var(--ink);
 }
 
-.artist-row-details .pron {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
+.col-desc {
   color: var(--muted);
+  max-width: 440px;
 }
 
-.artist-row-details .note {
-  margin: 2px 0 0;
-  font-size: 0.84rem;
-  color: var(--muted);
+.col-desc .pron {
+  display: block;
+  font-size: 0.78rem;
+  color: #78716c;
+  margin-top: 2px;
+}
+
+.col-action {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .locate-btn {
-  flex-shrink: 0;
-  padding: 6px 11px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: #fff3ee;
-  color: var(--accent);
-  font-size: 0.82rem;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.8rem;
   font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
 }
 
 .locate-btn:hover {
-  background: #fde8e2;
+  border-color: var(--accent);
+  background: #fff3ee;
+  color: var(--accent);
 }
 
 .panel-card h2 {
@@ -433,6 +440,7 @@ body {
 }
 
 .badge-hu {
+  display: inline-block;
   font-size: 0.72rem;
   padding: 2px 8px;
   border-radius: 999px;
@@ -489,6 +497,10 @@ body {
   font-size: 0.8rem;
 }
 
+body:has(.workspace[data-view="list"]) .legend {
+  visibility: hidden;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -543,14 +555,52 @@ body {
     padding: 12px 14px 24px;
   }
 
+  .artist-grid,
+  .artist-grid tbody,
   .artist-row {
-    grid-template-columns: 1fr auto;
-    gap: 8px 12px;
+    display: block;
   }
 
-  .artist-row-years,
-  .artist-row-details {
-    grid-column: 1 / -1;
+  .artist-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding: 10px 12px;
+  }
+
+  .artist-row td {
+    padding: 0;
+  }
+
+  .col-name {
+    order: 1;
+    white-space: normal;
+  }
+
+  .col-action {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .col-years {
+    order: 3;
+    font-size: 0.8rem;
+  }
+
+  .col-movement {
+    order: 4;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .col-desc {
+    order: 5;
+    flex: 1 0 100%;
+    max-width: none;
+    font-size: 0.82rem;
+    margin-top: 2px;
   }
 
   .detail-panel {
