@@ -58,6 +58,16 @@ body {
   font-weight: 700;
 }
 
+.version-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1c1917;
+  color: #faf9f6;
+  white-space: nowrap;
+}
+
 .meta-pill,
 .source-pill {
   font-size: 0.75rem;
@@ -127,9 +137,6 @@ body {
 
 #graphSvg {
   display: block;
-  width: max-content;
-  min-width: 100%;
-  height: auto;
   touch-action: manipulation;
 }
 
@@ -262,7 +269,34 @@ body {
   margin: 8px 0 0;
   padding-left: 18px;
   font-size: 0.875rem;
-  line-height: 1.5;
+  line-height: 1.6;
+}
+
+.rel-type {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rel-link {
+  display: inline;
+  padding: 1px 4px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.rel-link:hover,
+.rel-link:focus-visible {
+  background: #fde8e2;
+  outline: none;
 }
 
 .app-footer {
@@ -346,5 +380,6 @@ body {
 
   #graphSvg {
     width: 100%;
+    height: auto;
   }
 }
