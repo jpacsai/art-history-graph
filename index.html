@@ -16,7 +16,7 @@
       <span id="metaCount" class="meta-pill">Időrendi kiadás</span>
     </div>
 
-       <div class="toolbar-controls">
+    <div class="toolbar-controls">
       <div class="view-toggle" role="group" aria-label="Nézetváltó">
         <button id="viewCanvasBtn" type="button" class="is-active" aria-pressed="true">Hálózat</button>
         <button id="viewListBtn" type="button" aria-pressed="false">Lista</button>
@@ -39,6 +39,19 @@
   <main class="workspace" data-view="canvas">
     <section class="canvas-wrap" aria-label="Időrendi kapcsolati gráf">
       <svg id="graphSvg" role="img" aria-label="Festők időrendi hálózata">
+        <defs>
+          <marker
+            id="arrow-master"
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--master)"></path>
+          </marker>
+        </defs>
         <g id="eraBandsLayer"></g>
         <g id="gridLayer"></g>
         <g id="edgesLayer"></g>
@@ -79,7 +92,7 @@
 
   <footer class="app-footer">
     <div class="legend">
-      <span><i class="swatch master"></i> Mester–tanítvány</span>
+      <span><i class="swatch master"></i> Mester–tanítvány (nyíl: mester → tanítvány)</span>
       <span><i class="swatch friend"></i> Barátság / alkotótárs</span>
       <span><i class="swatch family"></i> Családi / párkapcsolati</span>
     </div>
