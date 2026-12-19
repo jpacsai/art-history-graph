@@ -42,7 +42,10 @@ const xBase = d3.scaleLinear().domain([TIMELINE_START, TIMELINE_END]).range([90,
 
 const zoomBehavior = d3.zoom()
   .scaleExtent([0.65, 3.5])
-  .translateExtent([[0, 0], [3580, 900]])
+  .filter((event) => {
+    if (event.type === "wheel") return event.ctrlKey || event.metaKey;
+    return false;
+  })
   .on("zoom", (event) => {
     currentTransform = clampTransform(event.transform);
     applyTransform();
@@ -50,19 +53,7 @@ const zoomBehavior = d3.zoom()
 
 function clampTransform(transform) {
   const k = Math.max(0.65, Math.min(3.5, transform.k));
-  const wrap = document.querySelector(".canvas-wrap");
-  const viewWidth = wrap ? wrap.clientWidth : totalWidth;
-  const scaledWidth = totalWidth * k;
-
-  let tx = transform.x;
-  if (scaledWidth <= viewWidth) {
-    tx = 0;
-  } else {
-    const minTx = viewWidth - scaledWidth;
-    tx = Math.max(minTx, Math.min(0, tx));
-  }
-
-  return d3.zoomIdentity.translate(tx, 0).scale(k);
+  return d3.zoomIdentity.translate(0, 0).scale(k);
 }
 
 async function loadVersion() {
@@ -176,9 +167,8 @@ function renderGraph() {
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
   const maxLaneY = d3.max(positionedNodes, (n) => n.y) || 600;
   totalHeight = Math.max(maxLaneY + 140, 900);
-  totalWidth = xBase.range()[1] + 180;
-
-  zoomBehavior.translateExtent([[0, 0], [totalWidth, totalHeight]]);
+  const baseWidth = xBase.range()[1] + 180;
+  totalWidth = Math.round(baseWidth * currentTransform.k);
 
   svg
     .attr("width", totalWidth)
@@ -259,14 +249,26 @@ function renderGraph() {
   document.getElementById("metaCount").textContent =
     `${graphData.nodes.length} művész · ${validEdges.length} kapcsolat`;
 
-  currentTransform = clampTransform(currentTransform);
   applyTransform();
   updateSelection();
 }
 
 function applyTransform() {
-  const xScale = currentTransform.rescaleX(xBase);
+  const baseWidth = xBase.range()[1] + 180;
+  totalWidth = Math.round(baseWidth * currentTransform.k);
+
+  const xScale = d3.scaleLinear()
+    .domain([TIMELINE_START, TIMELINE_END])
+    .range([90 * currentTransform.k, 3400 * currentTransform.k]);
+
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
+
+  svg
+    .attr("width", totalWidth)
+    .attr("height", totalHeight)
+    .attr("viewBox", `0 0 ${totalWidth} ${totalHeight}`);
+
+  stickyBg.attr("width", totalWidth);
 
   eraBandsLayer.selectAll("rect")
     .attr("x", (d) => xScale(d.start))
@@ -291,15 +293,6 @@ function applyTransform() {
     .attr("transform", (d) => `translate(${xScale(d.born)}, ${d.y})`);
 
   const wrap = document.querySelector(".canvas-wrap");
-  if (wrap) {
-    const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
-    const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
-    if (wrap.scrollLeft < 0) wrap.scrollLeft = 0;
-    if (wrap.scrollLeft > maxScrollLeft) wrap.scrollLeft = maxScrollLeft;
-    if (wrap.scrollTop < 0) wrap.scrollTop = 0;
-    if (wrap.scrollTop > maxScrollTop) wrap.scrollTop = maxScrollTop;
-  }
-
   const scrollTop = wrap ? wrap.scrollTop : 0;
   stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
 
@@ -417,12 +410,18 @@ document.getElementById("detailPanel").addEventListener("click", (event) => {
 });
 
 svg.call(zoomBehavior);
+svg.style("touch-action", "pan-x pan-y");
+
 svg.on("click", () => {
   selectedId = null;
   updateSelection();
 });
 
-document.querySelector(".canvas-wrap").addEventListener("scroll", applyTransform, { passive: true });
+const canvasWrap = document.querySelector(".canvas-wrap");
+canvasWrap.addEventListener("scroll", () => {
+  const scrollTop = canvasWrap.scrollTop;
+  stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
+}, { passive: true });
 
 document.getElementById("searchInput").addEventListener("input", (e) => {
   searchQuery = e.target.value;
@@ -430,7 +429,10 @@ document.getElementById("searchInput").addEventListener("input", (e) => {
 });
 
 document.getElementById("resetZoomBtn").addEventListener("click", () => {
-  svg.transition().duration(250).call(zoomBehavior.transform, d3.zoomIdentity);
+  currentTransform = d3.zoomIdentity;
+  svg.call(zoomBehavior.transform, d3.zoomIdentity);
+  applyTransform();
+  canvasWrap.scrollTo({ left: 0, top: 0, behavior: "smooth" });
 });
 
 document.getElementById("exportJsonBtn").addEventListener("click", () => {
