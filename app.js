@@ -392,7 +392,7 @@ function renderArtistList() {
             <div class="artist-row-line2">${escapeAttr(line2 || "—")}</div>
           </div>
           <button type="button" class="locate-btn" data-locate-id="${escapeAttr(artist.id)}">
-            Megjelenítés a hálózaton
+            Megjelenítés
           </button>
         </div>`;
     })
