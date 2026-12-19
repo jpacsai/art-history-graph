@@ -3,17 +3,487 @@
     {
       "id": "giotto",
       "name": "Giotto di Bondone",
-      "pronunciation": "dzsottó di bondóné",
       "born": 1267,
       "died": 1337,
       "movement": "Trecento",
       "hungarian": false,
-      "note": "A térbeliség és az emberi érzelmek úttörője."
+      "pronunciation": "dzsottó di bondóné",
+      "note": "A térbeliség és az emberi érzelmek ábrázolásának úttörője."
+    },
+    {
+      "id": "masaccio",
+      "name": "Masaccio",
+      "born": 1401,
+      "died": 1428,
+      "movement": "Korai reneszánsz",
+      "hungarian": false,
+      "pronunciation": "mazaccsó",
+      "note": "A lineáris perspektíva egyik első nagy alkalmazója a festészetben."
+    },
+    {
+      "id": "van-eyck",
+      "name": "Jan van Eyck",
+      "born": 1390,
+      "died": 1441,
+      "movement": "Németalföldi reneszánsz",
+      "hungarian": false,
+      "pronunciation": "jan van ejk",
+      "note": "Az olajfestés finom rétegezésének és a részletgazdag realizmusnak mestere."
+    },
+    {
+      "id": "botticelli",
+      "name": "Sandro Botticelli",
+      "born": 1445,
+      "died": 1510,
+      "movement": "Korai reneszánsz",
+      "hungarian": false,
+      "pronunciation": "szandró botticselli",
+      "note": "Mitológiai kompozícióiról (Tavasz, Vénusz születése) ismert firenzei festő."
+    },
+    {
+      "id": "da-vinci",
+      "name": "Leonardo da Vinci",
+      "born": 1452,
+      "died": 1519,
+      "movement": "Érett reneszánsz",
+      "hungarian": false,
+      "pronunciation": "leonárdó da vincsi",
+      "note": "Polihisztor, a sfumato technika és a lélektani portré mestere."
+    },
+    {
+      "id": "durer",
+      "name": "Albrecht Dürer",
+      "born": 1471,
+      "died": 1528,
+      "movement": "Északi reneszánsz",
+      "hungarian": false,
+      "pronunciation": "albreht dürer",
+      "note": "A német reneszánsz legnagyobb festője és grafikusmestere."
+    },
+    {
+      "id": "michelangelo",
+      "name": "Michelangelo Buonarroti",
+      "born": 1475,
+      "died": 1564,
+      "movement": "Érett reneszánsz",
+      "hungarian": false,
+      "pronunciation": "mikelándzseló buonarroti",
+      "note": "Szobrász, festő és építész, a Sixtus-kápolna freskóinak alkotója."
+    },
+    {
+      "id": "raffaello",
+      "name": "Raffaello Sanzio",
+      "born": 1483,
+      "died": 1520,
+      "movement": "Érett reneszánsz",
+      "hungarian": false,
+      "pronunciation": "raffaelló szánció",
+      "note": "A harmonikus kompozíció és a reneszánsz ideál tökéletesítője."
+    },
+    {
+      "id": "tiziano",
+      "name": "Tiziano Vecellio",
+      "born": 1488,
+      "died": 1576,
+      "movement": "Velencei reneszánsz",
+      "hungarian": false,
+      "pronunciation": "ticijánó vecsellió",
+      "note": "A velencei kolorit és a gazdag színharmónia meghatározó mestere."
+    },
+    {
+      "id": "bruegel",
+      "name": "Idősebb Pieter Bruegel",
+      "born": 1525,
+      "died": 1569,
+      "movement": "Németalföldi reneszánsz",
+      "hungarian": false,
+      "pronunciation": "píter brőhel",
+      "note": "Parasztéletképeiről és monumentális tájkompozícióiról híres."
+    },
+    {
+      "id": "el-greco",
+      "name": "El Greco",
+      "born": 1541,
+      "died": 1614,
+      "movement": "Manierizmus",
+      "hungarian": false,
+      "pronunciation": "el grekó",
+      "note": "Nyújtott alakok és drámai, misztikus fényhatások jellemzik."
+    },
+    {
+      "id": "caravaggio",
+      "name": "Caravaggio",
+      "born": 1571,
+      "died": 1610,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "karavaddzsó",
+      "note": "A chiaroscuro (erős fény-árnyék kontraszt) forradalmasítója."
+    },
+    {
+      "id": "rubens",
+      "name": "Peter Paul Rubens",
+      "born": 1577,
+      "died": 1640,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "péter paul rúbensz",
+      "note": "Dinamikus, érzéki és monumentális barokk kompozíciók mestere."
+    },
+    {
+      "id": "gentileschi",
+      "name": "Artemisia Gentileschi",
+      "born": 1593,
+      "died": 1656,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "artemízia dzsentileszki",
+      "note": "Drámai erővel festő olasz barokk művész, Caravaggio követője."
+    },
+    {
+      "id": "van-dyck",
+      "name": "Anthony van Dyck",
+      "born": 1599,
+      "died": 1641,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "entoni van dejk",
+      "note": "Az elegáns udvari portréfestészet egyik legnagyobb alakja."
+    },
+    {
+      "id": "velazquez",
+      "name": "Diego Velázquez",
+      "born": 1599,
+      "died": 1660,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "diégó velászkesz",
+      "note": "A spanyol aranykor legjelentősebb festője, az Udvarhölgyek alkotója."
+    },
+    {
+      "id": "rembrandt",
+      "name": "Rembrandt van Rijn",
+      "born": 1606,
+      "died": 1669,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "rembránt van rejn",
+      "note": "Önarcképeiről és mély lelki kifejezőerejű fénykezeléséről ismert."
+    },
+    {
+      "id": "vermeer",
+      "name": "Johannes Vermeer",
+      "born": 1632,
+      "died": 1675,
+      "movement": "Barokk",
+      "hungarian": false,
+      "pronunciation": "johannesz vermér",
+      "note": "A csendes holland enteriőrök és a kristálytiszta nappali fény mestere."
+    },
+    {
+      "id": "goya",
+      "name": "Francisco Goya",
+      "born": 1746,
+      "died": 1828,
+      "movement": "Romantika",
+      "hungarian": false,
+      "pronunciation": "fransziszkó gójá",
+      "note": "A spanyol felvilágosodás és a sötét romantika határán alkotó zseni."
+    },
+    {
+      "id": "friedrich",
+      "name": "Caspar David Friedrich",
+      "born": 1774,
+      "died": 1840,
+      "movement": "Romantika",
+      "hungarian": false,
+      "pronunciation": "kaszpar dávid frídrih",
+      "note": "A német romantikus, melankolikus tájfestészet kulcsfigurája."
+    },
+    {
+      "id": "turner",
+      "name": "J. M. W. Turner",
+      "born": 1775,
+      "died": 1851,
+      "movement": "Romantika",
+      "hungarian": false,
+      "pronunciation": "törner",
+      "note": "Fény- és színrobbanásai az impresszionizmus előfutárává tették."
+    },
+    {
+      "id": "constable",
+      "name": "John Constable",
+      "born": 1776,
+      "died": 1837,
+      "movement": "Romantika",
+      "hungarian": false,
+      "pronunciation": "dzson konsztebl",
+      "note": "Az angol természethű tájfestészet és felhőtanulmányok mestere."
+    },
+    {
+      "id": "delacroix",
+      "name": "Eugène Delacroix",
+      "born": 1798,
+      "died": 1863,
+      "movement": "Romantika",
+      "hungarian": false,
+      "pronunciation": "özsen döllakroá",
+      "note": "A francia romantika szenvedélyes színekkel dolgozó vezéralakja."
+    },
+    {
+      "id": "barabas",
+      "name": "Barabás Miklós",
+      "born": 1810,
+      "died": 1898,
+      "movement": "Biedermeier / Romantika",
+      "hungarian": true,
+      "note": "A 19. századi magyar portré- és életképfestészet meghatározó alakja."
+    },
+    {
+      "id": "courbet",
+      "name": "Gustave Courbet",
+      "born": 1819,
+      "died": 1877,
+      "movement": "Realizmus",
+      "hungarian": false,
+      "pronunciation": "güszáv kurbé",
+      "note": "A francia realizmus megteremtője, a mindennapi élet kendőzetlen ábrázolója."
+    },
+    {
+      "id": "manet",
+      "name": "Édouard Manet",
+      "born": 1832,
+      "died": 1883,
+      "movement": "Realizmus / Impresszionizmus",
+      "hungarian": false,
+      "pronunciation": "eduár mané",
+      "note": "Híd a realizmus és az impresszionizmus között."
+    },
+    {
+      "id": "degas",
+      "name": "Edgar Degas",
+      "born": 1834,
+      "died": 1917,
+      "movement": "Impresszionizmus",
+      "hungarian": false,
+      "pronunciation": "edgár dögá",
+      "note": "Balerinákról és városi mozgásról készült pasztelljei világhírűek."
+    },
+    {
+      "id": "cezanne",
+      "name": "Paul Cézanne",
+      "born": 1839,
+      "died": 1906,
+      "movement": "Posztimpresszionizmus",
+      "hungarian": false,
+      "pronunciation": "pol szézán",
+      "note": "A modern festészet és a kubizmus szerkezeti megalapozója."
+    },
+    {
+      "id": "monet",
+      "name": "Claude Monet",
+      "born": 1840,
+      "died": 1926,
+      "movement": "Impresszionizmus",
+      "hungarian": false,
+      "pronunciation": "klód moné",
+      "note": "Az impresszionizmus névadója, a változó fények és tavirózsák festője."
+    },
+    {
+      "id": "morisot",
+      "name": "Berthe Morisot",
+      "born": 1841,
+      "died": 1895,
+      "movement": "Impresszionizmus",
+      "hungarian": false,
+      "pronunciation": "bert morizó",
+      "note": "Az impresszionista mozgalom egyik alapítója, légies ecsetkezeléssel."
+    },
+    {
+      "id": "renoir",
+      "name": "Pierre-Auguste Renoir",
+      "born": 1841,
+      "died": 1919,
+      "movement": "Impresszionizmus",
+      "hungarian": false,
+      "pronunciation": "pjer ogüszt rönuár",
+      "note": "Életvidám, fényben úszó társasági jeleneteiről ismert."
+    },
+    {
+      "id": "munkacsy",
+      "name": "Munkácsy Mihály",
+      "born": 1844,
+      "died": 1900,
+      "movement": "Realizmus",
+      "hungarian": true,
+      "note": "Drámai sötét tónusú életképeivel és Krisztus-trilógiájával világhírű."
+    },
+    {
+      "id": "cassatt",
+      "name": "Mary Cassatt",
+      "born": 1844,
+      "died": 1926,
+      "movement": "Impresszionizmus",
+      "hungarian": false,
+      "pronunciation": "meri kaszatt",
+      "note": "Amerikai impresszionista, anya-gyermek ábrázolások mestere."
+    },
+    {
+      "id": "szinyei",
+      "name": "Szinyei Merse Pál",
+      "born": 1845,
+      "died": 1920,
+      "movement": "Impresszionizmus",
+      "hungarian": true,
+      "note": "A magyar plein air festészet úttörője (Majális)."
+    },
+    {
+      "id": "gauguin",
+      "name": "Paul Gauguin",
+      "born": 1848,
+      "died": 1903,
+      "movement": "Posztimpresszionizmus",
+      "hungarian": false,
+      "pronunciation": "pol gogen",
+      "note": "Tahitii képeivel és élénk sík színeivel hatott a modern művészetre."
+    },
+    {
+      "id": "van-gogh",
+      "name": "Vincent van Gogh",
+      "born": 1853,
+      "died": 1890,
+      "movement": "Posztimpresszionizmus",
+      "hungarian": false,
+      "pronunciation": "vinszent van goh",
+      "note": "Szenvedélyes ecsetkezelése és színhasználata az expresszionizmus előfutára."
+    },
+    {
+      "id": "csontvary",
+      "name": "Csontváry Kosztka Tivadar",
+      "born": 1853,
+      "died": 1919,
+      "movement": "Posztimpresszionizmus / Expresszionizmus",
+      "hungarian": true,
+      "note": "Látomásos, monumentális kompozíciók alkotója (Magányos cédrus)."
+    },
+    {
+      "id": "hollosy",
+      "name": "Hollósy Simon",
+      "born": 1857,
+      "died": 1918,
+      "movement": "Realizmus / Plein air",
+      "hungarian": true,
+      "note": "A nagybányai művésztelep egyik alapítója és meghatározó tanára."
+    },
+    {
+      "id": "mednyanszky",
+      "name": "Mednyánszky László",
+      "born": 1852,
+      "died": 1919,
+      "movement": "Impresszionizmus / Szimbolizmus",
+      "hungarian": true,
+      "note": "Hangulatos, borongós tájképek és megrázó csavargó-portrék festője."
+    },
+    {
+      "id": "seurat",
+      "name": "Georges Seurat",
+      "born": 1859,
+      "died": 1891,
+      "movement": "Neoimpresszionizmus",
+      "hungarian": false,
+      "pronunciation": "zsórzs szörá",
+      "note": "A pointillizmus (színfelbontó pontozás) megalkotója."
+    },
+    {
+      "id": "rippl-ronai",
+      "name": "Rippl-Rónai József",
+      "born": 1861,
+      "died": 1927,
+      "movement": "Szecesszió / Posztimpresszionizmus",
+      "hungarian": true,
+      "note": "A Nabis-csoport magyar tagja, a „kukoricás” stílus megteremtője."
+    },
+    {
+      "id": "ferenczy",
+      "name": "Ferenczy Károly",
+      "born": 1862,
+      "died": 1917,
+      "movement": "Impresszionizmus / Nagybányai iskola",
+      "hungarian": true,
+      "note": "A magyar napfényes plein air festészet egyik legnagyobb mestere."
+    },
+    {
+      "id": "klimt",
+      "name": "Gustav Klimt",
+      "born": 1862,
+      "died": 1918,
+      "movement": "Szecesszió",
+      "hungarian": false,
+      "pronunciation": "gusztáv klimt",
+      "note": "A bécsi szecesszió vezéralakja, aranyozott, dekoratív képekkel."
+    },
+    {
+      "id": "munch",
+      "name": "Edvard Munch",
+      "born": 1863,
+      "died": 1944,
+      "movement": "Expresszionizmus / Szimbolizmus",
+      "hungarian": false,
+      "pronunciation": "edvárd munk",
+      "note": "A Sikoly alkotója, a szorongás és lélektani dráma festője."
+    },
+    {
+      "id": "kandinsky",
+      "name": "Vaszilij Kandinszkij",
+      "born": 1866,
+      "died": 1944,
+      "movement": "Absztrakt / Expresszionizmus",
+      "hungarian": false,
+      "pronunciation": "vaszilij kandinszkij",
+      "note": "Az absztrakt festészet úttörője, a Blaue Reiter alapítója."
+    },
+    {
+      "id": "vaszary",
+      "name": "Vaszary János",
+      "born": 1867,
+      "died": 1939,
+      "movement": "Impresszionizmus / Art deco",
+      "hungarian": true,
+      "note": "Elegáns, könnyed ecsetkezelésű magyar festő és nagy hatású tanár."
+    },
+    {
+      "id": "matisse",
+      "name": "Henri Matisse",
+      "born": 1869,
+      "died": 1954,
+      "movement": "Fauvizmus",
+      "hungarian": false,
+      "pronunciation": "anri mátisz",
+      "note": "A fauvizmus vezére, a tiszta színek és derűs formák mestere."
+    },
+    {
+      "id": "klee",
+      "name": "Paul Klee",
+      "born": 1879,
+      "died": 1940,
+      "movement": "Expresszionizmus / Szürrealizmus",
+      "hungarian": false,
+      "pronunciation": "paul klé",
+      "note": "Költői, játékos és zenéhez kötődő vizuális nyelvű Bauhaus-tanár."
+    },
+    {
+      "id": "picasso",
+      "name": "Pablo Picasso",
+      "born": 1881,
+      "died": 1973,
+      "movement": "Kubizmus / Modern",
+      "hungarian": false,
+      "pronunciation": "pabló pikásszó",
+      "note": "A 20. század egyik legtermékenyebb művésze, a kubizmus társalapítója."
     },
     {
       "id": "gulacsy",
       "name": "Gulácsy Lajos",
-      "pronunciation": null,
       "born": 1882,
       "died": 1932,
       "movement": "Szimbolizmus / Szecesszió",
@@ -23,16 +493,261 @@
     {
       "id": "czigany",
       "name": "Czigány Dezső",
-      "pronunciation": null,
       "born": 1883,
       "died": 1937,
       "movement": "Expresszionizmus / Fauvizmus",
       "hungarian": true,
-      "note": "Nagybányai kötődésű, intenzív színvilágú magyar mester."
+      "note": "Nagybányai kötődésű, intenzív színvilágú magyar mester, a Nyolcak tagja."
+    },
+    {
+      "id": "egry",
+      "name": "Egry József",
+      "born": 1883,
+      "died": 1951,
+      "movement": "Expresszionizmus",
+      "hungarian": true,
+      "note": "A Balaton fényjelenségeinek és párás levegőjének festője."
+    },
+    {
+      "id": "mondrian",
+      "name": "Piet Mondrian",
+      "born": 1872,
+      "died": 1944,
+      "movement": "Neoplaszticizmus / Absztrakt",
+      "hungarian": false,
+      "pronunciation": "pít mondrián",
+      "note": "Alapszínekből és derékszögű vonalakból építkező absztrakt kompozíciók."
+    },
+    {
+      "id": "duchamp",
+      "name": "Marcel Duchamp",
+      "born": 1887,
+      "died": 1968,
+      "movement": "Dadaizmus / Konceptuális",
+      "hungarian": false,
+      "pronunciation": "marszel düsan",
+      "note": "A readymade fogalmával alapjaiban változtatta meg a művészetről való gondolkodást."
+    },
+    {
+      "id": "schiele",
+      "name": "Egon Schiele",
+      "born": 1890,
+      "died": 1918,
+      "movement": "Expresszionizmus",
+      "hungarian": false,
+      "pronunciation": "egon síle",
+      "note": "Feszült, szögletes vonalvezetésű, nyers önarcképeiről híres."
+    },
+    {
+      "id": "hopper",
+      "name": "Edward Hopper",
+      "born": 1882,
+      "died": 1967,
+      "movement": "Amerikai realizmus",
+      "hungarian": false,
+      "pronunciation": "edvárd hopper",
+      "note": "A magányos modern városi terek és éles fények festője."
+    },
+    {
+      "id": "moholy-nagy",
+      "name": "Moholy-Nagy László",
+      "born": 1895,
+      "died": 1946,
+      "movement": "Konstruktivizmus / Bauhaus",
+      "hungarian": true,
+      "note": "A fény, a mozgás és a technológia művészetének világhírű magyar úttörője."
+    },
+    {
+      "id": "aba-novak",
+      "name": "Aba-Novák Vilmos",
+      "born": 1894,
+      "died": 1941,
+      "movement": "Római iskola / Expresszionizmus",
+      "hungarian": true,
+      "note": "Dinamikus, monumentalitásra törekvő magyar festő és grafikus."
+    },
+    {
+      "id": "magritte",
+      "name": "René Magritte",
+      "born": 1898,
+      "died": 1967,
+      "movement": "Szürrealizmus",
+      "hungarian": false,
+      "pronunciation": "röné mágrit",
+      "note": "Rejtélyes, elgondolkodtató, paradoxonokra épülő belga szürrealista."
+    },
+    {
+      "id": "barcsay",
+      "name": "Barcsay Jenő",
+      "born": 1900,
+      "died": 1988,
+      "movement": "Konstruktivizmus",
+      "hungarian": true,
+      "note": "Szentendrei mester, a művészeti anatómia világszerte ismert tanára."
+    },
+    {
+      "id": "rothko",
+      "name": "Mark Rothko",
+      "born": 1903,
+      "died": 1970,
+      "movement": "Absztrakt expresszionizmus",
+      "hungarian": false,
+      "pronunciation": "márk rothkó",
+      "note": "Meditatív, lebegő színmezőiről ismert amerikai festő."
+    },
+    {
+      "id": "dali",
+      "name": "Salvador Dalí",
+      "born": 1904,
+      "died": 1989,
+      "movement": "Szürrealizmus",
+      "hungarian": false,
+      "pronunciation": "szalvador dáli",
+      "note": "Álomszerű, aprólékosan megfestett szürrealista látomások alkotója."
+    },
+    {
+      "id": "vasarely",
+      "name": "Victor Vasarely",
+      "born": 1906,
+      "died": 1997,
+      "movement": "Op-art",
+      "hungarian": true,
+      "note": "Magyar származású művész, az optikai művészet (op-art) egyik atyja."
+    },
+    {
+      "id": "kahlo",
+      "name": "Frida Kahlo",
+      "born": 1907,
+      "died": 1954,
+      "movement": "Szürrealizmus / Naiv",
+      "hungarian": false,
+      "pronunciation": "frída káló",
+      "note": "Személyes és szimbolikus önarcképeiről híres mexikói festőnő."
+    },
+    {
+      "id": "vajda",
+      "name": "Vajda Lajos",
+      "born": 1908,
+      "died": 1941,
+      "movement": "Szürrealizmus / Konstruktivizmus",
+      "hungarian": true,
+      "note": "A magyar avantgárd ikonikus alakja, szentendrei motívumok feldolgozója."
+    },
+    {
+      "id": "pollock",
+      "name": "Jackson Pollock",
+      "born": 1912,
+      "died": 1956,
+      "movement": "Absztrakt expresszionizmus",
+      "hungarian": false,
+      "pronunciation": "dzsekszon pollok",
+      "note": "A csurgatásos akciófestészet legismertebb képviselője."
+    },
+    {
+      "id": "korniss",
+      "name": "Korniss Dezső",
+      "born": 1908,
+      "died": 1984,
+      "movement": "Európai Iskola / Absztrakt",
+      "hungarian": true,
+      "note": "A népművészeti és modern geometrikus formák ötvözője."
+    },
+    {
+      "id": "kondor",
+      "name": "Kondor Béla",
+      "born": 1931,
+      "died": 1972,
+      "movement": "Modern / Groteszk",
+      "hungarian": true,
+      "note": "Egyéni hangú, irodalmi és mitikus utalásokkal teli grafikus és festő."
+    },
+    {
+      "id": "kusama",
+      "name": "Yayoi Kusama",
+      "born": 1929,
+      "died": null,
+      "movement": "Kortárs / Pop-art",
+      "hungarian": false,
+      "pronunciation": "jajoi kuszama",
+      "note": "Pöttyös motívumairól és végtelen tükörszobáiról ismert japán művész."
+    },
+    {
+      "id": "hockney",
+      "name": "David Hockney",
+      "born": 1937,
+      "died": null,
+      "movement": "Pop-art / Kortárs",
+      "hungarian": false,
+      "pronunciation": "dévid hokni",
+      "note": "Élénk színű medencés képeiről és digitális tájképeiről ismert."
+    },
+    {
+      "id": "basquiat",
+      "name": "Jean-Michel Basquiat",
+      "born": 1960,
+      "died": 1988,
+      "movement": "Neoexpresszionizmus",
+      "hungarian": false,
+      "pronunciation": "zsan misel baszkiá",
+      "note": "Utcai művészetből indult, erőteljes társadalmi utalású festő."
     }
   ],
   "edges": [
-    { "source": "giotto", "target": "gulacsy", "type": "friend" },
-    { "source": "gulacsy", "target": "czigany", "type": "master" }
+    { "source": "giotto", "target": "masaccio", "type": "master" },
+    { "source": "masaccio", "target": "da-vinci", "type": "master" },
+    { "source": "masaccio", "target": "michelangelo", "type": "master" },
+    { "source": "da-vinci", "target": "raffaello", "type": "master" },
+    { "source": "michelangelo", "target": "raffaello", "type": "friend" },
+    { "source": "botticelli", "target": "da-vinci", "type": "friend" },
+    { "source": "tiziano", "target": "el-greco", "type": "master" },
+    { "source": "van-eyck", "target": "durer", "type": "master" },
+    { "source": "bruegel", "target": "rubens", "type": "master" },
+    { "source": "caravaggio", "target": "gentileschi", "type": "master" },
+    { "source": "caravaggio", "target": "velazquez", "type": "master" },
+    { "source": "caravaggio", "target": "rembrandt", "type": "master" },
+    { "source": "rubens", "target": "van-dyck", "type": "master" },
+    { "source": "rembrandt", "target": "vermeer", "type": "master" },
+    { "source": "velazquez", "target": "goya", "type": "master" },
+    { "source": "goya", "target": "manet", "type": "master" },
+    { "source": "turner", "target": "monet", "type": "master" },
+    { "source": "constable", "target": "delacroix", "type": "master" },
+    { "source": "courbet", "target": "manet", "type": "friend" },
+    { "source": "courbet", "target": "munkacsy", "type": "master" },
+    { "source": "manet", "target": "morisot", "type": "family" },
+    { "source": "manet", "target": "monet", "type": "friend" },
+    { "source": "manet", "target": "degas", "type": "friend" },
+    { "source": "degas", "target": "cassatt", "type": "friend" },
+    { "source": "monet", "target": "renoir", "type": "friend" },
+    { "source": "monet", "target": "cezanne", "type": "friend" },
+    { "source": "monet", "target": "seurat", "type": "master" },
+    { "source": "van-gogh", "target": "gauguin", "type": "friend" },
+    { "source": "cezanne", "target": "picasso", "type": "master" },
+    { "source": "cezanne", "target": "matisse", "type": "master" },
+    { "source": "gauguin", "target": "rippl-ronai", "type": "friend" },
+    { "source": "munkacsy", "target": "szinyei", "type": "friend" },
+    { "source": "munkacsy", "target": "rippl-ronai", "type": "master" },
+    { "source": "hollosy", "target": "ferenczy", "type": "friend" },
+    { "source": "hollosy", "target": "czigany", "type": "master" },
+    { "source": "ferenczy", "target": "czigany", "type": "master" },
+    { "source": "klimt", "target": "schiele", "type": "master" },
+    { "source": "munch", "target": "schiele", "type": "master" },
+    { "source": "kandinsky", "target": "klee", "type": "friend" },
+    { "source": "kandinsky", "target": "mondrian", "type": "friend" },
+    { "source": "matisse", "target": "picasso", "type": "friend" },
+    { "source": "matisse", "target": "czigany", "type": "master" },
+    { "source": "picasso", "target": "dali", "type": "friend" },
+    { "source": "duchamp", "target": "magritte", "type": "friend" },
+    { "source": "klee", "target": "moholy-nagy", "type": "friend" },
+    { "source": "kandinsky", "target": "moholy-nagy", "type": "friend" },
+    { "source": "moholy-nagy", "target": "vasarely", "type": "master" },
+    { "source": "barcsay", "target": "vajda", "type": "friend" },
+    { "source": "vajda", "target": "korniss", "type": "friend" },
+    { "source": "barcsay", "target": "korniss", "type": "friend" },
+    { "source": "gulacsy", "target": "csontvary", "type": "friend" },
+    { "source": "szinyei", "target": "vaszary", "type": "friend" },
+    { "source": "vaszary", "target": "aba-novak", "type": "master" },
+    { "source": "pollock", "target": "rothko", "type": "friend" },
+    { "source": "dali", "target": "kusama", "type": "friend" },
+    { "source": "hockney", "target": "basquiat", "type": "friend" }
   ]
 }
