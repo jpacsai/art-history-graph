@@ -233,6 +233,7 @@ body {
 
 .edge-master {
   stroke: var(--master);
+  stroke-width: 1.8;
 }
 
 .edge-friend {
@@ -460,6 +461,12 @@ body {
 .rel-type {
   font-weight: 600;
   color: var(--ink);
+}
+
+.rel-dir {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-left: 4px;
 }
 
 .rel-link {
