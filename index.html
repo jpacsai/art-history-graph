@@ -6,12 +6,13 @@
   <title>Művészettörténeti Kapcsolati Háló (Időrendi kiadás)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://d3js.org/d3.v7.min.js"></script>
-  <link rel="stylesheet" href="./styles.css" />
+  <link id="mainStylesheet" rel="stylesheet" href="./styles.css" />
 </head>
 <body class="bg-[#faf9f6] text-stone-900 antialiased">
   <header class="toolbar" role="banner">
     <div class="toolbar-title">
       <h1>Művészettörténeti Kapcsolati Háló</h1>
+      <span id="versionPill" class="version-pill">v…</span>
       <span id="metaCount" class="meta-pill">Időrendi kiadás</span>
     </div>
 
@@ -64,6 +65,8 @@
   </footer>
 
   <script>
+    let appVersion = "dev";
+
     const ERAS = [
       { label: "Trecento / Korai reneszánsz", start: 1260, end: 1420, color: "#efeae0" },
       { label: "Reneszánsz / Manierizmus", start: 1420, end: 1600, color: "#e8ede7" },
@@ -144,10 +147,33 @@
         applyTransform();
       });
 
-    async function loadGraphData() {
+    async function loadVersion() {
+      const pill = document.getElementById("versionPill");
+      try {
+        const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data && data.version) {
+          appVersion = String(data.version);
+          pill.textContent = `v${appVersion}`;
+
+          const link = document.getElementById("mainStylesheet");
+          if (link) {
+            link.href = `./styles.css?v=${encodeURIComponent(appVersion)}`;
+          }
+          return appVersion;
+        }
+      } catch (_) {
+        // marad az alapértelmezett jelzés
+      }
+      pill.textContent = `v${appVersion}`;
+      return appVersion;
+    }
+
+    async function loadGraphData(version) {
       const statusEl = document.getElementById("sourceStatus");
       try {
-        const res = await fetch("./artists.json", { cache: "no-store" });
+        const res = await fetch(`./artists.json?v=${encodeURIComponent(version)}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (!Array.isArray(json.nodes) || !Array.isArray(json.edges)) {
@@ -205,8 +231,10 @@
       const totalHeight = Math.max(maxLaneY + 140, 900);
       const totalWidth = xBase.range()[1] + 180;
 
-      svg.attr("viewBox", `0 0 ${totalWidth} ${totalHeight}`)
-         .style("min-height", `${totalHeight}px`);
+      svg
+        .attr("width", totalWidth)
+        .attr("height", totalHeight)
+        .attr("viewBox", `0 0 ${totalWidth} ${totalHeight}`);
 
       eraBandsLayer.selectAll("rect")
         .data(ERAS)
@@ -427,10 +455,12 @@
 
     document.getElementById("printBtn").addEventListener("click", () => window.print());
 
-    loadGraphData().then((data) => {
-      graphData = data;
-      renderGraph();
-    });
+    loadVersion()
+      .then((version) => loadGraphData(version))
+      .then((data) => {
+        graphData = data;
+        renderGraph();
+      });
   </script>
 </body>
 </html>
