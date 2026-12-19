@@ -17,10 +17,17 @@
 html,
 body {
   margin: 0;
+  padding: 0;
   height: 100%;
   background: var(--bg);
   color: var(--ink);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
 .toolbar {
@@ -33,7 +40,7 @@ body {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 16px;
-  background: rgba(250, 249, 246, 0.94);
+  background: rgba(250, 249, 246, 0.96);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
@@ -42,6 +49,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .toolbar-title h1 {
@@ -57,6 +65,7 @@ body {
   border-radius: 999px;
   background: #ece8df;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .source-pill.ok {
@@ -102,20 +111,25 @@ body {
 }
 
 .workspace {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr 310px;
-  height: calc(100vh - 104px);
+  min-height: 0;
 }
 
 .canvas-wrap {
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   position: relative;
   background: var(--bg);
+  min-height: 62vh;
 }
 
 #graphSvg {
   display: block;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
+  height: auto;
   touch-action: manipulation;
 }
 
@@ -289,15 +303,20 @@ body {
   background: var(--family);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .workspace {
     grid-template-columns: 1fr;
-    height: auto;
+    grid-template-rows: 1fr auto;
+  }
+
+  .canvas-wrap {
+    min-height: 60vh;
   }
 
   .detail-panel {
     border-left: 0;
     border-top: 1px solid var(--border);
+    max-height: 32vh;
   }
 }
 
@@ -313,12 +332,19 @@ body {
     display: none !important;
   }
 
+  body,
   .workspace {
     display: block;
     height: auto;
+    min-height: 0;
   }
 
   .canvas-wrap {
     overflow: visible;
+    min-height: 0;
+  }
+
+  #graphSvg {
+    width: 100%;
   }
 }
