@@ -129,6 +129,7 @@ body {
 
 .canvas-wrap {
   overflow: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   position: relative;
   background: var(--bg);
