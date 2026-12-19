@@ -17,6 +17,10 @@
     </div>
 
     <div class="toolbar-controls">
+      <div class="view-toggle" role="group" aria-label="Nézetváltó">
+        <button id="viewCanvasBtn" type="button" class="is-active" aria-pressed="true">Hálózat</button>
+        <button id="viewListBtn" type="button" aria-pressed="false">Lista</button>
+      </div>
       <input
         id="searchInput"
         type="search"
@@ -30,7 +34,7 @@
     </div>
   </header>
 
-  <main class="workspace">
+  <main class="workspace" data-view="canvas">
     <section class="canvas-wrap" aria-label="Időrendi kapcsolati gráf">
       <svg id="graphSvg" role="img" aria-label="Festők időrendi hálózata">
         <g id="eraBandsLayer"></g>
@@ -53,6 +57,22 @@
         </p>
       </div>
     </aside>
+
+    <section id="listView" class="list-view" aria-label="Művészek listája" hidden>
+      <div class="list-toolbar">
+        <div class="list-sort-group" role="group" aria-label="Rendezés">
+          <span class="list-sort-label">Rendezés:</span>
+          <button id="sortYearBtn" type="button" class="sort-btn is-active" data-sort="year">
+            Év ↑
+          </button>
+          <button id="sortNameBtn" type="button" class="sort-btn" data-sort="name">
+            Név
+          </button>
+        </div>
+        <div id="listCount" class="list-count">0 művész</div>
+      </div>
+      <div id="artistListContainer" class="artist-grid"></div>
+    </section>
   </main>
 
   <footer class="app-footer">
