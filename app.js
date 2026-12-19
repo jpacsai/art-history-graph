@@ -16,12 +16,17 @@ const EDGE_LABELS = {
   family: "Családi / párkapcsolati"
 };
 
+const TIMELINE_START = 1260;
+const TIMELINE_END = 2026;
+
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
 let selectedId = null;
 let searchQuery = "";
 let currentTransform = d3.zoomIdentity;
 let loadError = null;
+let totalWidth = 3580;
+let totalHeight = 900;
 
 const svg = d3.select("#graphSvg");
 const eraBandsLayer = d3.select("#eraBandsLayer");
@@ -33,14 +38,32 @@ const stickyBg = d3.select("#stickyBg");
 const stickyEras = d3.select("#stickyEras");
 const stickyYears = d3.select("#stickyYears");
 
-const xBase = d3.scaleLinear().domain([1260, 2026]).range([90, 3400]);
+const xBase = d3.scaleLinear().domain([TIMELINE_START, TIMELINE_END]).range([90, 3400]);
 
 const zoomBehavior = d3.zoom()
-  .scaleExtent([0.35, 3.5])
+  .scaleExtent([0.65, 3.5])
+  .translateExtent([[0, 0], [3580, 900]])
   .on("zoom", (event) => {
-    currentTransform = event.transform;
+    currentTransform = clampTransform(event.transform);
     applyTransform();
   });
+
+function clampTransform(transform) {
+  const k = Math.max(0.65, Math.min(3.5, transform.k));
+  const wrap = document.querySelector(".canvas-wrap");
+  const viewWidth = wrap ? wrap.clientWidth : totalWidth;
+  const scaledWidth = totalWidth * k;
+
+  let tx = transform.x;
+  if (scaledWidth <= viewWidth) {
+    tx = 0;
+  } else {
+    const minTx = viewWidth - scaledWidth;
+    tx = Math.max(minTx, Math.min(0, tx));
+  }
+
+  return d3.zoomIdentity.translate(tx, 0).scale(k);
+}
 
 async function loadVersion() {
   const pill = document.getElementById("versionPill");
@@ -135,8 +158,11 @@ function focusNode(nodeId) {
   const targetX = xScale(target.born);
   const targetY = target.y;
 
-  const desiredScrollLeft = Math.max(0, targetX - wrap.clientWidth * 0.45);
-  const desiredScrollTop = Math.max(0, targetY - wrap.clientHeight * 0.45);
+  const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+  const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+
+  const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * 0.45));
+  const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - wrap.clientHeight * 0.45));
 
   wrap.scrollTo({
     left: desiredScrollLeft,
@@ -149,8 +175,10 @@ function renderGraph() {
   positionedNodes = layoutNodes(graphData.nodes);
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
   const maxLaneY = d3.max(positionedNodes, (n) => n.y) || 600;
-  const totalHeight = Math.max(maxLaneY + 140, 900);
-  const totalWidth = xBase.range()[1] + 180;
+  totalHeight = Math.max(maxLaneY + 140, 900);
+  totalWidth = xBase.range()[1] + 180;
+
+  zoomBehavior.translateExtent([[0, 0], [totalWidth, totalHeight]]);
 
   svg
     .attr("width", totalWidth)
@@ -231,6 +259,7 @@ function renderGraph() {
   document.getElementById("metaCount").textContent =
     `${graphData.nodes.length} művész · ${validEdges.length} kapcsolat`;
 
+  currentTransform = clampTransform(currentTransform);
   applyTransform();
   updateSelection();
 }
@@ -262,6 +291,15 @@ function applyTransform() {
     .attr("transform", (d) => `translate(${xScale(d.born)}, ${d.y})`);
 
   const wrap = document.querySelector(".canvas-wrap");
+  if (wrap) {
+    const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+    if (wrap.scrollLeft < 0) wrap.scrollLeft = 0;
+    if (wrap.scrollLeft > maxScrollLeft) wrap.scrollLeft = maxScrollLeft;
+    if (wrap.scrollTop < 0) wrap.scrollTop = 0;
+    if (wrap.scrollTop > maxScrollTop) wrap.scrollTop = maxScrollTop;
+  }
+
   const scrollTop = wrap ? wrap.scrollTop : 0;
   stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
 
