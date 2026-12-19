@@ -1,0 +1,38 @@
+{
+  "nodes": [
+    {
+      "id": "giotto",
+      "name": "Giotto di Bondone",
+      "pronunciation": "dzsottó di bondóné",
+      "born": 1267,
+      "died": 1337,
+      "movement": "Trecento",
+      "hungarian": false,
+      "note": "A térbeliség és az emberi érzelmek úttörője."
+    },
+    {
+      "id": "gulacsy",
+      "name": "Gulácsy Lajos",
+      "pronunciation": null,
+      "born": 1882,
+      "died": 1932,
+      "movement": "Szimbolizmus / Szecesszió",
+      "hungarian": true,
+      "note": "Lírai, belső álomvilágokat megidéző magyar festő."
+    },
+    {
+      "id": "czigany",
+      "name": "Czigány Dezső",
+      "pronunciation": null,
+      "born": 1883,
+      "died": 1937,
+      "movement": "Expresszionizmus / Fauvizmus",
+      "hungarian": true,
+      "note": "Nagybányai kötődésű, intenzív színvilágú magyar mester."
+    }
+  ],
+  "edges": [
+    { "source": "giotto", "target": "gulacsy", "type": "friend" },
+    { "source": "gulacsy", "target": "czigany", "type": "master" }
+  ]
+}
