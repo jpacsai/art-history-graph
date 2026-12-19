@@ -16,12 +16,20 @@ const EDGE_LABELS = {
   family: "Családi / párkapcsolati"
 };
 
+const TIMELINE_START = 1260;
+const TIMELINE_END = 2026;
+const BASE_LEFT_PAD = 90;
+const BASE_RIGHT_X = 3400;
+const BASE_RIGHT_PAD = 180;
+
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
 let selectedId = null;
 let searchQuery = "";
-let currentTransform = d3.zoomIdentity;
+let zoomScale = 1;
 let loadError = null;
+let totalWidth = BASE_RIGHT_X + BASE_RIGHT_PAD;
+let totalHeight = 900;
 
 const svg = d3.select("#graphSvg");
 const eraBandsLayer = d3.select("#eraBandsLayer");
@@ -33,14 +41,7 @@ const stickyBg = d3.select("#stickyBg");
 const stickyEras = d3.select("#stickyEras");
 const stickyYears = d3.select("#stickyYears");
 
-const xBase = d3.scaleLinear().domain([1260, 2026]).range([90, 3400]);
-
-const zoomBehavior = d3.zoom()
-  .scaleExtent([0.35, 3.5])
-  .on("zoom", (event) => {
-    currentTransform = event.transform;
-    applyTransform();
-  });
+const xBase = d3.scaleLinear().domain([TIMELINE_START, TIMELINE_END]).range([BASE_LEFT_PAD, BASE_RIGHT_X]);
 
 async function loadVersion() {
   const pill = document.getElementById("versionPill");
@@ -121,6 +122,32 @@ function layoutNodes(nodes) {
   });
 }
 
+function getEffectiveWidth() {
+  const wrap = document.querySelector(".canvas-wrap");
+  const viewWidth = wrap ? wrap.clientWidth : 0;
+  const baseSpan = BASE_RIGHT_X + BASE_RIGHT_PAD;
+  const minWidth = Math.max(baseSpan, viewWidth + 1);
+  return Math.round(minWidth * zoomScale);
+}
+
+function getScaledX(effectiveWidth) {
+  const leftPad = BASE_LEFT_PAD * zoomScale;
+  const rightX = Math.max(leftPad + 200, effectiveWidth - BASE_RIGHT_PAD * zoomScale);
+  return d3.scaleLinear()
+    .domain([TIMELINE_START, TIMELINE_END])
+    .range([leftPad, rightX]);
+}
+
+function applySvgDimensions() {
+  svg
+    .attr("width", totalWidth)
+    .attr("height", totalHeight)
+    .attr("viewBox", `0 0 ${totalWidth} ${totalHeight}`)
+    .style("width", `${totalWidth}px`)
+    .style("height", `${totalHeight}px`)
+    .style("min-width", `${totalWidth}px`);
+}
+
 function focusNode(nodeId) {
   const target = positionedNodes.find((n) => n.id === nodeId);
   if (!target) return;
@@ -131,12 +158,15 @@ function focusNode(nodeId) {
   const wrap = document.querySelector(".canvas-wrap");
   if (!wrap) return;
 
-  const xScale = currentTransform.rescaleX(xBase);
+  const xScale = getScaledX(totalWidth);
   const targetX = xScale(target.born);
   const targetY = target.y;
 
-  const desiredScrollLeft = Math.max(0, targetX - wrap.clientWidth * 0.45);
-  const desiredScrollTop = Math.max(0, targetY - wrap.clientHeight * 0.45);
+  const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+  const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+
+  const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * 0.45));
+  const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - wrap.clientHeight * 0.45));
 
   wrap.scrollTo({
     left: desiredScrollLeft,
@@ -149,68 +179,14 @@ function renderGraph() {
   positionedNodes = layoutNodes(graphData.nodes);
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
   const maxLaneY = d3.max(positionedNodes, (n) => n.y) || 600;
-  const totalHeight = Math.max(maxLaneY + 140, 900);
-  const totalWidth = xBase.range()[1] + 180;
+  totalHeight = Math.max(maxLaneY + 140, 900);
+  totalWidth = getEffectiveWidth();
 
-  svg
-    .attr("width", totalWidth)
-    .attr("height", totalHeight)
-    .attr("viewBox", `0 0 ${totalWidth} ${totalHeight}`);
-
-  eraBandsLayer.selectAll("rect")
-    .data(ERAS)
-    .join("rect")
-    .attr("x", (d) => xBase(d.start))
-    .attr("y", 0)
-    .attr("width", (d) => Math.max(0, xBase(d.end) - xBase(d.start)))
-    .attr("height", totalHeight)
-    .attr("fill", (d) => d.color)
-    .attr("opacity", 0.55);
-
-  const years = d3.range(1300, 2040, 50);
-  gridLayer.selectAll("line")
-    .data(years)
-    .join("line")
-    .attr("x1", (y) => xBase(y))
-    .attr("x2", (y) => xBase(y))
-    .attr("y1", 0)
-    .attr("y2", totalHeight)
-    .attr("stroke", "#d6d3cd")
-    .attr("stroke-dasharray", "3 4");
-
-  stickyBg.attr("width", totalWidth);
-
-  stickyEras.selectAll("text")
-    .data(ERAS)
-    .join("text")
-    .attr("class", "sticky-era-label")
-    .attr("x", (d) => (xBase(d.start) + xBase(d.end)) / 2)
-    .attr("y", 49)
-    .attr("text-anchor", "middle")
-    .text((d) => d.label);
-
-  stickyYears.selectAll("text")
-    .data(years)
-    .join("text")
-    .attr("class", "sticky-year-label")
-    .attr("x", (y) => xBase(y))
-    .attr("y", 24)
-    .attr("text-anchor", "middle")
-    .text((y) => y);
+  applySvgDimensions();
 
   const validEdges = graphData.edges.filter((e) => byId.has(e.source) && byId.has(e.target));
-  edgesLayer.selectAll("path")
-    .data(validEdges)
-    .join("path")
-    .attr("class", (d) => `edge edge-${d.type}`)
-    .attr("d", (d) => {
-      const s = byId.get(d.source);
-      const t = byId.get(d.target);
-      const midX = (s.x + t.x) / 2;
-      return `M ${s.x} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${t.x} ${t.y}`;
-    });
 
-  const nodeGroups = nodesLayer.selectAll("g.node")
+  nodesLayer.selectAll("g.node")
     .data(positionedNodes, (d) => d.id)
     .join((enter) => {
       const g = enter.append("g").attr("class", "node");
@@ -218,15 +194,14 @@ function renderGraph() {
       g.append("text").attr("class", "node-name").attr("dx", 13).attr("dy", 4);
       return g;
     })
-    .attr("transform", (d) => `translate(${d.x}, ${d.y})`)
     .classed("is-hungarian", (d) => Boolean(d.hungarian))
     .on("click", (event, d) => {
       event.stopPropagation();
       selectedId = selectedId === d.id ? null : d.id;
       updateSelection();
-    });
-
-  nodeGroups.select("text.node-name").text((d) => `${d.name} (${d.born})`);
+    })
+    .select("text.node-name")
+    .text((d) => `${d.name} (${d.born})`);
 
   document.getElementById("metaCount").textContent =
     `${graphData.nodes.length} művész · ${validEdges.length} kapcsolat`;
@@ -236,18 +211,57 @@ function renderGraph() {
 }
 
 function applyTransform() {
-  const xScale = currentTransform.rescaleX(xBase);
+  totalWidth = getEffectiveWidth();
+  const xScale = getScaledX(totalWidth);
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
 
+  applySvgDimensions();
+  stickyBg.attr("width", totalWidth);
+
   eraBandsLayer.selectAll("rect")
+    .data(ERAS)
+    .join("rect")
     .attr("x", (d) => xScale(d.start))
-    .attr("width", (d) => Math.max(0, xScale(d.end) - xScale(d.start)));
+    .attr("y", 0)
+    .attr("width", (d) => Math.max(0, xScale(d.end) - xScale(d.start)))
+    .attr("height", totalHeight)
+    .attr("fill", (d) => d.color)
+    .attr("opacity", 0.55);
 
+  const years = d3.range(1300, 2040, 50);
   gridLayer.selectAll("line")
+    .data(years)
+    .join("line")
     .attr("x1", (y) => xScale(y))
-    .attr("x2", (y) => xScale(y));
+    .attr("x2", (y) => xScale(y))
+    .attr("y1", 0)
+    .attr("y2", totalHeight)
+    .attr("stroke", "#d6d3cd")
+    .attr("stroke-dasharray", "3 4");
 
+  stickyEras.selectAll("text")
+    .data(ERAS)
+    .join("text")
+    .attr("class", "sticky-era-label")
+    .attr("x", (d) => (xScale(d.start) + xScale(d.end)) / 2)
+    .attr("y", 49)
+    .attr("text-anchor", "middle")
+    .text((d) => d.label);
+
+  stickyYears.selectAll("text")
+    .data(years)
+    .join("text")
+    .attr("class", "sticky-year-label")
+    .attr("x", (y) => xScale(y))
+    .attr("y", 24)
+    .attr("text-anchor", "middle")
+    .text((y) => y);
+
+  const validEdges = graphData.edges.filter((e) => byId.has(e.source) && byId.has(e.target));
   edgesLayer.selectAll("path")
+    .data(validEdges)
+    .join("path")
+    .attr("class", (d) => `edge edge-${d.type}`)
     .attr("d", (d) => {
       const s = byId.get(d.source);
       const t = byId.get(d.target);
@@ -264,11 +278,6 @@ function applyTransform() {
   const wrap = document.querySelector(".canvas-wrap");
   const scrollTop = wrap ? wrap.scrollTop : 0;
   stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
-
-  stickyEras.selectAll("text")
-    .attr("x", (d) => (xScale(d.start) + xScale(d.end)) / 2);
-  stickyYears.selectAll("text")
-    .attr("x", (y) => xScale(y));
 }
 
 function updateSelection() {
@@ -378,13 +387,30 @@ document.getElementById("detailPanel").addEventListener("click", (event) => {
   if (targetId) focusNode(targetId);
 });
 
-svg.call(zoomBehavior);
 svg.on("click", () => {
   selectedId = null;
   updateSelection();
 });
 
-document.querySelector(".canvas-wrap").addEventListener("scroll", applyTransform, { passive: true });
+const canvasWrap = document.querySelector(".canvas-wrap");
+canvasWrap.addEventListener("scroll", () => {
+  const scrollTop = canvasWrap.scrollTop;
+  stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
+}, { passive: true });
+
+canvasWrap.addEventListener("wheel", (event) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  event.preventDefault();
+  const factor = event.deltaY < 0 ? 1.15 : 0.87;
+  zoomScale = Math.max(0.65, Math.min(3.5, zoomScale * factor));
+  applyTransform();
+}, { passive: false });
+
+window.addEventListener("resize", () => {
+  if (graphData.nodes.length) {
+    applyTransform();
+  }
+}, { passive: true });
 
 document.getElementById("searchInput").addEventListener("input", (e) => {
   searchQuery = e.target.value;
@@ -392,7 +418,9 @@ document.getElementById("searchInput").addEventListener("input", (e) => {
 });
 
 document.getElementById("resetZoomBtn").addEventListener("click", () => {
-  svg.transition().duration(250).call(zoomBehavior.transform, d3.zoomIdentity);
+  zoomScale = 1;
+  applyTransform();
+  canvasWrap.scrollTo({ left: 0, top: 0, behavior: "smooth" });
 });
 
 document.getElementById("exportJsonBtn").addEventListener("click", () => {
