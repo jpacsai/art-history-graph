@@ -352,9 +352,11 @@ function renderArtistList() {
   if (loadError) {
     countEl.textContent = "Hiba";
     container.innerHTML = `
-      <div class="artist-card">
-        <p class="font-medium text-red-800">Nem sikerült betölteni az artists.json fájlt.</p>
-        <p class="note">${escapeAttr(loadError)}</p>
+      <div class="artist-row">
+        <div class="artist-row-details">
+          <p class="font-medium text-red-800">Nem sikerült betölteni az artists.json fájlt.</p>
+          <p class="note">${escapeAttr(loadError)}</p>
+        </div>
       </div>`;
     return;
   }
@@ -363,28 +365,35 @@ function renderArtistList() {
   countEl.textContent = `${artists.length} művész`;
 
   if (!artists.length) {
-    container.innerHTML = `<p class="text-stone-500 text-sm">Nincs találat a szűrésre.</p>`;
+    container.innerHTML = `<div class="artist-row"><p class="text-stone-500 text-sm">Nincs találat a szűrésre.</p></div>`;
     return;
   }
 
   container.innerHTML = artists
     .map((artist) => {
       const years = `${artist.born}–${artist.died ?? ""}`;
+      const pronHtml = !artist.hungarian && artist.pronunciation
+        ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>`
+        : "";
+      const noteHtml = artist.note
+        ? `<p class="note">${escapeAttr(artist.note)}</p>`
+        : "";
       return `
-        <article class="artist-card ${artist.id === selectedId ? "is-selected" : ""}">
-          <div>
-            <div class="artist-card-header">
-              <h2>${escapeAttr(artist.name)}</h2>
-              ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
-            </div>
-            <p class="meta">${years}${artist.movement ? ` · ${escapeAttr(artist.movement)}` : ""}</p>
-            ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
-            ${artist.note ? `<p class="note">${escapeAttr(artist.note)}</p>` : ""}
+        <div class="artist-row ${artist.id === selectedId ? "is-selected" : ""}">
+          <div class="artist-row-main">
+            <h2>${escapeAttr(artist.name)}</h2>
+            ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+          </div>
+          <div class="artist-row-years">
+            ${years}${artist.movement ? ` · ${escapeAttr(artist.movement)}` : ""}
+          </div>
+          <div class="artist-row-details">
+            ${pronHtml}${noteHtml}
           </div>
           <button type="button" class="locate-btn" data-locate-id="${escapeAttr(artist.id)}">
             Megjelenítés a hálózaton
           </button>
-        </article>`;
+        </div>`;
     })
     .join("");
 }
