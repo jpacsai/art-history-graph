@@ -305,7 +305,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 0 14px;
+  padding: 8px 0 12px;
   background: linear-gradient(to bottom, var(--bg) 82%, rgba(250, 249, 246, 0));
 }
 
@@ -323,56 +323,75 @@ body {
 }
 
 .artist-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 12px;
-}
-
-.artist-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--panel);
+  overflow: hidden;
 }
 
-.artist-card.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+.artist-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.35fr) minmax(170px, 1.25fr) minmax(200px, 2.2fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
 }
 
-.artist-card-header {
+.artist-row:last-child {
+  border-bottom: 0;
+}
+
+.artist-row:hover {
+  background: #faf8f4;
+}
+
+.artist-row.is-selected {
+  background: #fff6f3;
+}
+
+.artist-row-main {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
-.artist-card h2 {
+.artist-row h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 700;
 }
 
-.artist-card .meta,
-.artist-card .pron {
-  margin: 4px 0 0;
-  font-size: 0.82rem;
+.artist-row-years {
+  font-size: 0.85rem;
   color: var(--muted);
+  white-space: nowrap;
 }
 
-.artist-card .note {
-  margin: 8px 0 0;
-  font-size: 0.86rem;
-  line-height: 1.45;
+.artist-row-details {
+  min-width: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
   color: var(--ink);
 }
 
+.artist-row-details .pron {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.artist-row-details .note {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
 .locate-btn {
-  align-self: flex-start;
+  flex-shrink: 0;
   padding: 6px 11px;
   border: 1px solid var(--accent);
   border-radius: 8px;
@@ -380,6 +399,7 @@ body {
   color: var(--accent);
   font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -520,6 +540,17 @@ body {
   .list-view {
     height: auto;
     min-height: 64vh;
+    padding: 12px 14px 24px;
+  }
+
+  .artist-row {
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+  }
+
+  .artist-row-years,
+  .artist-row-details {
+    grid-column: 1 / -1;
   }
 
   .detail-panel {
