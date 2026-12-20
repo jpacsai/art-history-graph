@@ -905,6 +905,11 @@ body:has(.workspace[data-view="list"]) .legend {
     height: 100%;
   }
 
+  .workspace:has(.detail-panel.has-selection) .canvas-wrap {
+    padding-bottom: 50dvh;
+    scroll-padding-bottom: 52dvh;
+  }
+
   .detail-panel:not(.has-selection) {
     display: none;
   }
