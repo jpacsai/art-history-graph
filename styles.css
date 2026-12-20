@@ -362,6 +362,26 @@ body {
   stroke-width: 3.5;
 }
 
+@keyframes nodePulse {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.45);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.node.is-located circle {
+  stroke: var(--accent);
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodePulse 0.75s ease-out;
+}
+
 .node-name {
   font-size: 12px;
   fill: var(--ink);
@@ -392,6 +412,33 @@ body {
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.center-artist-btn {
+  padding: 6px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.center-artist-btn:hover,
+.center-artist-btn:focus-visible {
+  border-color: var(--accent);
+  background: #fff3ee;
+  color: var(--accent);
+  outline: none;
 }
 
 .list-view {
