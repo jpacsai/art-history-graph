@@ -595,7 +595,10 @@ function renderDetailPanel() {
     <div class="panel-card">
       <div class="flex items-center justify-between gap-2">
         <h2>${escapeAttr(artist.name)}</h2>
-        ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+        <div class="flex items-center gap-2">
+          ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+          <button type="button" class="close-panel-btn" aria-label="Bezárás">×</button>
+        </div>
       </div>
       <p class="meta">${artist.born}–${artist.died ?? ""} · ${escapeAttr(artist.movement || "")}</p>
       ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
@@ -671,6 +674,11 @@ document.getElementById("artistListContainer")?.addEventListener("click", (event
 });
 
 document.getElementById("detailPanel")?.addEventListener("click", (event) => {
+  if (event.target.closest(".close-panel-btn")) {
+    selectedId = null;
+    updateSelection();
+    return;
+  }
   const btn = event.target.closest(".rel-link[data-artist-id]");
   if (!btn) return;
   const targetId = btn.getAttribute("data-artist-id");
