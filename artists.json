@@ -105,7 +105,6 @@
     { "id": "egry", "name": "Egry József", "born": 1883, "died": 1951, "movement": "Expresszionizmus", "hungarian": true, "note": "A Balaton fényjelenségeinek és párás levegőjének festője." },
     { "id": "modigliani", "name": "Amedeo Modigliani", "born": 1884, "died": 1920, "movement": "Expresszionizmus / Fauvizmus", "hungarian": false, "pronunciation": "ámedeó modilyáni", "note": "Megnyújtott portréiról ismert olasz művész." },
     { "id": "delaunay", "name": "Robert Delaunay", "born": 1885, "died": 1941, "movement": "Absztrakt / Op-art", "hungarian": false, "pronunciation": "robér dölóné", "note": "Az orfizmus és a tiszta színritmusok festője." },
-    { "id": "tihanyi", "name": "Tihanyi Lajos", "born": 1885, "died": 1938, "movement": "A Nyolcak / Absztrakt", "hungarian": true, "note": "A magyar avantgárd egyik legkövetkezetesebb, később Párizsban alkotó mestere." },
     { "id": "bereny", "name": "Berény Róbert", "born": 1887, "died": 1953, "movement": "A Nyolcak / Expresszionizmus", "hungarian": true, "note": "Feszült, modern kompozíciójú magyar festő, a Nyolcak tagja." },
     { "id": "chagall", "name": "Marc Chagall", "born": 1887, "died": 1985, "movement": "Szürrealizmus", "hungarian": false, "pronunciation": "márk ságál", "note": "Lírai, álomszerű festészete egyedülálló." },
     { "id": "duchamp", "name": "Marcel Duchamp", "born": 1887, "died": 1968, "movement": "Dadaizmus", "hungarian": false, "pronunciation": "marszel düsan", "note": "A readymade fogalmával formálta át a modern művészetet." },
@@ -146,7 +145,78 @@
     { "id": "haring", "name": "Keith Haring", "born": 1958, "died": 1990, "movement": "Pop-art", "hungarian": false, "pronunciation": "kíth hering", "note": "Utcai vonalrajzokból építkező amerikai művész." },
     { "id": "basquiat", "name": "Jean-Michel Basquiat", "born": 1960, "died": 1988, "movement": "Neoexpresszionizmus", "hungarian": false, "pronunciation": "zsan misel baszkiá", "note": "Erőteljes társadalmi utalású neoexpresszionista festő." },
     { "id": "walker", "name": "Kara Walker", "born": 1969, "died": null, "movement": "Kortárs", "hungarian": false, "pronunciation": "kárá völker", "note": "Sziluettjeivel és installációival a történelmi emlékezetet vizsgálja." },
-    { "id": "banksy", "name": "Banksy", "born": 1974, "died": null, "movement": "Kortárs", "hungarian": false, "pronunciation": "bänkszi", "note": "Politikai és társadalmi stencileiről ismert kortárs művész." }
+    { "id": "banksy", "name": "Banksy", "born": 1974, "died": null, "movement": "Kortárs", "hungarian": false, "pronunciation": "bänkszi", "note": "Politikai és társadalmi stencileiről ismert kortárs {
+  "id": "kernstok_karoly",
+  "name": "Kernstok Károly",
+  "born": 1873,
+  "died": 1940,
+  "movement": "Nyolcak / Magyar avantgárd",
+  "hungarian": true,
+  "note": "A Nyolcak vezető egyénisége, a Kutató művészet című programadó esszé szerzője."
+},
+{
+  "id": "marffy_odon",
+  "name": "Márffy Ödön",
+  "born": 1878,
+  "died": 1959,
+  "movement": "Nyolcak / Fauvizmus / KÚT",
+  "hungarian": true,
+  "note": "A Nyolcak és később a KÚT meghatározó tagja, erőteljes koloritjú portrék és tájképek festője."
+},
+{
+  "id": "por_bertalan",
+  "name": "Pór Bertalan",
+  "born": 1880,
+  "died": 1964,
+  "movement": "Nyolcak / Expresszionizmus",
+  "hungarian": true,
+  "note": "A Nyolcak tagja, monumentális kompozíciók és erőteljes portrék alkotója."
+},
+{
+  "id": "czigany_dezso",
+  "name": "Czigány Dezső",
+  "born": 1883,
+  "died": 1937,
+  "movement": "Nyolcak / Fauvizmus",
+  "hungarian": true,
+  "note": "A Nyolcak tagja, a párizsi fauves-ok hatását ötvözte önarcképein és csendéletein."
+},
+{
+  "id": "czobel_bela",
+  "name": "Czóbel Béla",
+  "born": 1883,
+  "died": 1976,
+  "movement": "Nyolcak / Fauvizmus / Párizsi iskola",
+  "hungarian": true,
+  "note": "A Nyolcak tagja, a magyar vadak és a francia fauvizmus egyik legfontosabb összekötője."
+},
+{
+  "id": "orban_dezso",
+  "name": "Orbán Dezső",
+  "born": 1884,
+  "died": 1986,
+  "movement": "Nyolcak / Modernizmus",
+  "hungarian": true,
+  "note": "A Nyolcak leghosszabb életű tagja, későbbi pályáján Ausztráliában is jelentős mester."
+},
+{
+  "id": "tihanyi_lajos",
+  "name": "Tihanyi Lajos",
+  "born": 1885,
+  "died": 1938,
+  "movement": "Nyolcak / Expresszionizmus / Kubizmus",
+  "hungarian": true,
+  "note": "A Nyolcak tagja, pszichológiai erejű portréival és későbbi párizsi absztrakt munkáival vált ismertté."
+},
+{
+  "id": "bereny_robert",
+  "name": "Berény Róbert",
+  "born": 1887,
+  "died": 1953,
+  "movement": "Nyolcak / Fauvizmus / Avantgárd",
+  "hungarian": true,
+  "note": "A Nyolcak legfiatalabb tagja, a párizsi fauves kiállítások résztvevője, grafikus és festő."
+}
   ],
   "edges": [
     { "source": "botticelli", "target": "da-vinci", "type": "friend" },
@@ -197,5 +267,15 @@
     { "source": "rauschenberg", "target": "warhol", "type": "friend" },
     { "source": "warhol", "target": "lichtenstein", "type": "friend" },
     { "source": "warhol", "target": "haring", "type": "friend" }
+    { "source": "kernstok_karoly", "target": "marffy_odon", "type": "friend" },
+{ "source": "kernstok_karoly", "target": "por_bertalan", "type": "friend" },
+{ "source": "kernstok_karoly", "target": "czigany_dezso", "type": "friend" },
+{ "source": "kernstok_karoly", "target": "czobel_bela", "type": "friend" },
+{ "source": "kernstok_karoly", "target": "orban_dezso", "type": "friend" },
+{ "source": "kernstok_karoly", "target": "tihanyi_lajos", "type": "friend" },
+{ "source": "kernstok_karoly", "target": "bereny_robert", "type": "friend" },
+{ "source": "czobel_bela", "target": "bereny_robert", "type": "friend" },
+{ "source": "czobel_bela", "target": "marffy_odon", "type": "friend" },
+{ "source": "czobel_bela", "target": "czigany_dezso", "type": "friend" }
   ]
 }
