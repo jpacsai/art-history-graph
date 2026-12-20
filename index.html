@@ -38,6 +38,12 @@
 
   <main class="workspace" data-view="canvas">
     <section class="canvas-wrap" aria-label="Időrendi kapcsolati gráf">
+      <div class="timeline-sticky-header">
+        <svg id="headerSvg" role="presentation" aria-hidden="true">
+          <g id="stickyEras"></g>
+          <g id="stickyYears"></g>
+        </svg>
+      </div>
       <svg id="graphSvg" role="img" aria-label="Festők időrendi hálózata">
         <defs>
           <marker
@@ -56,11 +62,6 @@
         <g id="gridLayer"></g>
         <g id="edgesLayer"></g>
         <g id="nodesLayer"></g>
-        <g id="stickyHeaderLayer">
-          <rect id="stickyBg" x="0" y="0" height="64"></rect>
-          <g id="stickyEras"></g>
-          <g id="stickyYears"></g>
-        </g>
       </svg>
     </section>
 
