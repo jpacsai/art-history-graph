@@ -804,7 +804,7 @@ const clearSearchBtn = document.getElementById("clearSearchBtn");
 
 function syncSearchClearButton() {
   if (!clearSearchBtn || !searchInput) return;
-  clearSearchBtn.hidden = searchInput.value.length === 0;
+  clearSearchBtn.classList.toggle("is-empty", searchInput.value.length === 0);
 }
 
 searchInput?.addEventListener("input", (e) => {
