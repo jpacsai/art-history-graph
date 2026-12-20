@@ -28,6 +28,8 @@ const STICKY_HEADER_HEIGHT = 58;
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
 let selectedId = null;
+let locatedId = null;
+let locatedTimer = null;
 let searchQuery = "";
 let currentView = "canvas";
 let sortBy = "year";
@@ -278,13 +280,29 @@ function setView(view) {
     requestAnimationFrame(() => {
       applyTransform();
       syncHeaderHorizontalScroll();
-      if (selectedId) focusNode(selectedId);
+      if (selectedId) focusNode(selectedId, { center: true });
       else snapToNearestNodeIfEmpty();
     });
   }
 }
 
-function focusNode(nodeId) {
+function triggerLocatePulse(nodeId) {
+  locatedId = null;
+  nodesLayer.selectAll("g.node").classed("is-located", false);
+  if (locatedTimer) clearTimeout(locatedTimer);
+
+  requestAnimationFrame(() => {
+    locatedId = nodeId;
+    nodesLayer.selectAll("g.node").classed("is-located", (d) => d.id === locatedId);
+    locatedTimer = setTimeout(() => {
+      locatedId = null;
+      nodesLayer.selectAll("g.node").classed("is-located", false);
+    }, 850);
+  });
+}
+
+function focusNode(nodeId, options = {}) {
+  const { center = false } = options;
   const target = positionedNodes.find((n) => n.id === nodeId);
   if (!target) return;
 
@@ -298,17 +316,29 @@ function focusNode(nodeId) {
   const targetX = xScale(target.born);
   const targetY = target.y;
 
+  const panel = document.getElementById("detailPanel");
+  const isMobileOverlay = window.innerWidth <= 960 && panel?.classList.contains("has-selection");
+  const bottomOcclusion = isMobileOverlay ? (panel.offsetHeight + 42) : 0;
+
+  const usableHeight = Math.max(120, wrap.clientHeight - STICKY_HEADER_HEIGHT - bottomOcclusion);
+  const xRatio = center ? 0.5 : 0.35;
+  const yCenterOffset = STICKY_HEADER_HEIGHT + usableHeight * 0.5;
+
   const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
   const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
 
-  const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * 0.35));
-  const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - wrap.clientHeight * 0.45));
+  const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * xRatio));
+  const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - yCenterOffset));
 
   wrap.scrollTo({
     left: desiredScrollLeft,
     top: desiredScrollTop,
     behavior: "smooth"
   });
+
+  if (center) {
+    triggerLocatePulse(nodeId);
+  }
 }
 
 function renderGraph() {
@@ -518,6 +548,7 @@ function updateSelection() {
 
   nodesLayer.selectAll("g.node")
     .classed("is-selected", (d) => d.id === selectedId)
+    .classed("is-located", (d) => d.id === locatedId)
     .classed("is-dimmed", (d) => {
       const matchesSearch = !q ||
         d.name.toLowerCase().includes(q) ||
@@ -602,6 +633,11 @@ function renderDetailPanel() {
       </div>
       <p class="meta">${artist.born}–${artist.died ?? ""} · ${escapeAttr(artist.movement || "")}</p>
       ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
+      <div class="panel-actions">
+        <button type="button" class="center-artist-btn" data-center-id="${escapeAttr(artist.id)}">
+          Középre
+        </button>
+      </div>
       ${artist.note ? `<p class="note mt-3">${escapeAttr(artist.note)}</p>` : ""}
       <h3 class="mt-4">Kapcsolatok</h3>
       <ul class="rel-list">${rels || "<li>Nincs rögzített kapcsolat.</li>"}</ul>
@@ -669,7 +705,7 @@ document.getElementById("artistListContainer")?.addEventListener("click", (event
   selectedId = targetId;
   setView("canvas");
   requestAnimationFrame(() => {
-    focusNode(targetId);
+    focusNode(targetId, { center: true });
   });
 });
 
@@ -679,10 +715,16 @@ document.getElementById("detailPanel")?.addEventListener("click", (event) => {
     updateSelection();
     return;
   }
+  const centerBtn = event.target.closest(".center-artist-btn[data-center-id]");
+  if (centerBtn) {
+    const targetId = centerBtn.getAttribute("data-center-id");
+    if (targetId) focusNode(targetId, { center: true });
+    return;
+  }
   const btn = event.target.closest(".rel-link[data-artist-id]");
   if (!btn) return;
   const targetId = btn.getAttribute("data-artist-id");
-  if (targetId) focusNode(targetId);
+  if (targetId) focusNode(targetId, { center: true });
 });
 
 svg.on("click", () => {
