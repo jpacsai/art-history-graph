@@ -799,10 +799,30 @@ window.addEventListener("resize", () => {
   }
 }, { passive: true });
 
-document.getElementById("searchInput")?.addEventListener("input", (e) => {
+const searchInput = document.getElementById("searchInput");
+const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+function syncSearchClearButton() {
+  if (!clearSearchBtn || !searchInput) return;
+  clearSearchBtn.hidden = searchInput.value.length === 0;
+}
+
+searchInput?.addEventListener("input", (e) => {
   searchQuery = e.target.value;
+  syncSearchClearButton();
   updateSelection();
 });
+
+clearSearchBtn?.addEventListener("click", () => {
+  if (!searchInput) return;
+  searchInput.value = "";
+  searchQuery = "";
+  syncSearchClearButton();
+  updateSelection();
+  searchInput.focus();
+});
+
+syncSearchClearButton();
 
 document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
   zoomScale = 1;
