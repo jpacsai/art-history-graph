@@ -184,7 +184,7 @@ body {
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  z-index: 40;
+  z-index: 60;
   display: flex;
   flex-direction: column;
   min-width: 165px;
@@ -643,7 +643,8 @@ body {
 
 .app-footer {
   flex: 0 0 auto;
-  z-index: 25;
+  position: relative;
+  z-index: 50;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -751,14 +752,15 @@ body:has(.workspace[data-view="list"]) .legend {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 42px;
+    bottom: 0;
     z-index: 40;
     height: auto;
-    max-height: 44dvh;
+    max-height: 48dvh;
+    background: var(--panel);
     border-left: 0;
     border-top: 2px solid var(--accent);
     border-radius: 14px 14px 0 0;
-    padding: 12px 14px 16px;
+    padding: 12px 14px 86px;
     overflow-y: auto;
     box-shadow: 0 -8px 28px rgba(28, 25, 23, 0.16);
   }
@@ -788,7 +790,7 @@ body:has(.workspace[data-view="list"]) .legend {
   }
 
   .app-footer {
-    padding: 5px 10px;
+    padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0px));
     font-size: 0.72rem;
   }
 
