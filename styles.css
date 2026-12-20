@@ -240,6 +240,7 @@ body {
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  position: relative;
 }
 
 .workspace[data-view="list"] {
@@ -377,6 +378,20 @@ body {
   overflow-y: auto;
   min-width: 0;
   height: 100%;
+}
+
+.close-panel-btn {
+  display: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  width: 28px;
+  height: 28px;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .list-view {
@@ -579,6 +594,7 @@ body {
 
 .app-footer {
   flex: 0 0 auto;
+  z-index: 25;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -659,38 +675,45 @@ body:has(.workspace[data-view="list"]) .legend {
   }
 
   .workspace {
-    display: flex;
-    flex-direction: column;
+    display: block;
     height: 100%;
     min-height: 0;
     overflow: hidden;
   }
 
   .canvas-wrap {
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 0;
+    height: 100%;
   }
 
-  /* Mobilon ha nincs kijelölt művész, ne foglaljon felesleges helyet */
   .detail-panel:not(.has-selection) {
     display: none;
   }
 
-  /* Kijelölt művésznél jól olvasható alsó sáv (a mobil címsor felett) */
   .detail-panel.has-selection {
-    flex: 0 0 auto;
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 42px;
+    z-index: 40;
+    height: auto;
+    max-height: 44dvh;
     border-left: 0;
     border-top: 2px solid var(--accent);
-    max-height: 36dvh;
-    padding: 10px 14px 14px;
+    border-radius: 14px 14px 0 0;
+    padding: 12px 14px 16px;
     overflow-y: auto;
-    box-shadow: 0 -6px 20px rgba(28, 25, 23, 0.08);
+    box-shadow: 0 -8px 28px rgba(28, 25, 23, 0.16);
+  }
+
+  .close-panel-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .list-view {
-    flex: 1 1 auto;
-    height: auto;
+    height: 100%;
     padding: 10px 12px 24px;
   }
 
