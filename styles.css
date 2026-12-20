@@ -190,18 +190,25 @@ body {
   min-height: 0;
 }
 
+.timeline-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 64px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  pointer-events: none;
+}
+
+#headerSvg {
+  display: block;
+  height: 64px;
+}
+
 #graphSvg {
   display: block;
   flex-shrink: 0;
   touch-action: pan-x pan-y;
-}
-
-#stickyHeaderLayer {
-  pointer-events: none;
-}
-
-#stickyBg {
-  fill: rgba(250, 249, 246, 0.94);
 }
 
 .sticky-year-label {
@@ -592,6 +599,7 @@ body:has(.workspace[data-view="list"]) .legend {
   }
 
   .toolbar,
+  .timeline-sticky-header,
   .detail-panel,
   .app-footer {
     display: none !important;
