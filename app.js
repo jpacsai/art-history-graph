@@ -169,6 +169,12 @@ function applySvgDimensions() {
     .style("min-width", `${totalWidth}px`);
 }
 
+function syncHeaderHorizontalScroll() {
+  const wrap = document.querySelector(".canvas-wrap");
+  if (!wrap) return;
+  headerSvg.style("transform", `translateX(${-wrap.scrollLeft}px)`);
+}
+
 function hasAnyNodeInViewport(wrap, xScale) {
   if (!positionedNodes.length || !wrap) return true;
   const left = wrap.scrollLeft;
@@ -236,6 +242,7 @@ function setZoomScale(nextScale, anchorClientX = null) {
   if (wrap) {
     const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
     wrap.scrollLeft = Math.max(0, Math.min(maxScrollLeft, ratio * totalWidth - localX));
+    syncHeaderHorizontalScroll();
     scheduleEmptyViewportCheck();
   }
 }
@@ -270,6 +277,7 @@ function setView(view) {
   } else {
     requestAnimationFrame(() => {
       applyTransform();
+      syncHeaderHorizontalScroll();
       if (selectedId) focusNode(selectedId);
       else snapToNearestNodeIfEmpty();
     });
@@ -402,6 +410,8 @@ function applyTransform() {
 
   nodesLayer.selectAll("g.node")
     .attr("transform", (d) => `translate(${xScale(d.born)}, ${d.y})`);
+
+  syncHeaderHorizontalScroll();
 }
 
 function getFilteredAndSortedArtists() {
@@ -648,6 +658,7 @@ svg.on("click", () => {
 
 const canvasWrap = document.querySelector(".canvas-wrap");
 canvasWrap?.addEventListener("scroll", () => {
+  syncHeaderHorizontalScroll();
   scheduleEmptyViewportCheck();
 }, { passive: true });
 
