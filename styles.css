@@ -707,20 +707,28 @@ body:has(.workspace[data-view="list"]) .legend {
 
   .toolbar-controls {
     width: 100%;
-    flex-wrap: nowrap;
-    gap: 5px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .view-toggle,
+  .zoom-group,
+  .more-actions {
+    flex: 0 0 auto;
   }
 
   .toolbar-controls input[type="search"] {
-    flex: 1 1 auto;
+    order: 10;
+    flex: 1 1 100%;
     min-width: 0;
+    width: 100%;
     padding: 5px 8px;
     font-size: 0.82rem;
   }
 
   .toolbar-controls button {
     padding: 5px 8px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 
   .workspace {
