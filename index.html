@@ -21,12 +21,24 @@
         <button id="viewCanvasBtn" type="button" class="is-active" aria-pressed="true">Hálózat</button>
         <button id="viewListBtn" type="button" aria-pressed="false">Lista</button>
       </div>
-      <input
-        id="searchInput"
-        type="search"
-        placeholder="Keresés művészre vagy irányzatra…"
-        aria-label="Keresés művészre vagy irányzatra"
-      />
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Keresés művészre vagy irányzatra…"
+          aria-label="Keresés művészre vagy irányzatra"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          class="clear-search-btn"
+          aria-label="Keresés törlése"
+          title="Keresés törlése"
+          hidden
+        >
+          ×
+        </button>
+      </div>
       <div class="zoom-group" role="group" aria-label="Nagyítás">
         <button id="zoomOutBtn" type="button" title="Kicsinyítés" aria-label="Kicsinyítés">−</button>
         <button id="zoomInBtn" type="button" title="Nagyítás" aria-label="Nagyítás">+</button>
