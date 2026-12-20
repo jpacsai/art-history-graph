@@ -39,12 +39,11 @@ let totalHeight = 420;
 let scrollClampTimer = null;
 
 const svg = d3.select("#graphSvg");
+const headerSvg = d3.select("#headerSvg");
 const eraBandsLayer = d3.select("#eraBandsLayer");
 const gridLayer = d3.select("#gridLayer");
 const edgesLayer = d3.select("#edgesLayer");
 const nodesLayer = d3.select("#nodesLayer");
-const stickyHeaderLayer = d3.select("#stickyHeaderLayer");
-const stickyBg = d3.select("#stickyBg");
 const stickyEras = d3.select("#stickyEras");
 const stickyYears = d3.select("#stickyYears");
 
@@ -103,7 +102,7 @@ function layoutNodes(nodes) {
   const sorted = [...nodes].sort((a, b) => a.born - b.born || a.name.localeCompare(b.name, "hu"));
   const laneEnds = [];
   const laneHeight = 52;
-  const topOffset = STICKY_HEADER_HEIGHT + 44;
+  const topOffset = 44;
   const gap = 24;
 
   return sorted.map((node) => {
@@ -140,9 +139,9 @@ function getEffectiveWidth() {
 function getEffectiveHeight() {
   const wrap = document.querySelector(".canvas-wrap");
   const viewHeight = wrap ? wrap.clientHeight : 0;
-  const maxLaneY = d3.max(positionedNodes, (n) => n.y) || (STICKY_HEADER_HEIGHT + 90);
+  const maxLaneY = d3.max(positionedNodes, (n) => n.y) || 90;
   const contentHeight = maxLaneY + 96;
-  return Math.max(contentHeight, Math.min(viewHeight || contentHeight, 360));
+  return Math.max(contentHeight, Math.min((viewHeight || contentHeight) - STICKY_HEADER_HEIGHT, 360));
 }
 
 function getScaledX(effectiveWidth) {
@@ -161,14 +160,21 @@ function applySvgDimensions() {
     .style("width", `${totalWidth}px`)
     .style("height", `${totalHeight}px`)
     .style("min-width", `${totalWidth}px`);
+
+  headerSvg
+    .attr("width", totalWidth)
+    .attr("height", STICKY_HEADER_HEIGHT)
+    .attr("viewBox", `0 0 ${totalWidth} ${STICKY_HEADER_HEIGHT}`)
+    .style("width", `${totalWidth}px`)
+    .style("min-width", `${totalWidth}px`);
 }
 
 function hasAnyNodeInViewport(wrap, xScale) {
   if (!positionedNodes.length || !wrap) return true;
   const left = wrap.scrollLeft;
   const right = left + wrap.clientWidth;
-  const top = wrap.scrollTop + STICKY_HEADER_HEIGHT;
-  const bottom = wrap.scrollTop + wrap.clientHeight;
+  const top = wrap.scrollTop;
+  const bottom = wrap.scrollTop + Math.max(0, wrap.clientHeight - STICKY_HEADER_HEIGHT);
 
   return positionedNodes.some((n) => {
     const nx = xScale(n.born);
@@ -338,7 +344,6 @@ function applyTransform() {
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
 
   applySvgDimensions();
-  stickyBg.attr("width", totalWidth);
 
   eraBandsLayer.selectAll("rect")
     .data(ERAS)
@@ -397,10 +402,6 @@ function applyTransform() {
 
   nodesLayer.selectAll("g.node")
     .attr("transform", (d) => `translate(${xScale(d.born)}, ${d.y})`);
-
-  const wrap = document.querySelector(".canvas-wrap");
-  const scrollTop = wrap ? wrap.scrollTop : 0;
-  stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
 }
 
 function getFilteredAndSortedArtists() {
@@ -647,8 +648,6 @@ svg.on("click", () => {
 
 const canvasWrap = document.querySelector(".canvas-wrap");
 canvasWrap?.addEventListener("scroll", () => {
-  const scrollTop = canvasWrap.scrollTop;
-  stickyHeaderLayer.attr("transform", `translate(0, ${scrollTop})`);
   scheduleEmptyViewportCheck();
 }, { passive: true });
 
