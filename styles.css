@@ -400,45 +400,47 @@ body {
   height: 100%;
 }
 
-.close-panel-btn {
-  display: none;
+.panel-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg);
   color: var(--ink);
-  width: 28px;
-  height: 28px;
   font-size: 1rem;
   line-height: 1;
   cursor: pointer;
   flex-shrink: 0;
-}
-
-.panel-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.center-artist-btn {
-  padding: 6px 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.center-artist-btn:hover,
-.center-artist-btn:focus-visible {
+.icon-action-btn:hover,
+.icon-action-btn:focus-visible {
   border-color: var(--accent);
   background: #fff3ee;
   color: var(--accent);
   outline: none;
+}
+
+.icon-action-btn svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.close-panel-btn {
+  display: none;
 }
 
 .list-view {
@@ -755,8 +757,6 @@ body:has(.workspace[data-view="list"]) .legend {
 
   .close-panel-btn {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .list-view {
