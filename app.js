@@ -23,11 +23,13 @@ const BASE_RIGHT_X = 3400;
 const BASE_RIGHT_PAD = 180;
 const ZOOM_MIN = 0.65;
 const ZOOM_MAX = 3.5;
-const STICKY_HEADER_HEIGHT = 64;
+const STICKY_HEADER_HEIGHT = 58;
 
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
 let selectedId = null;
+let locatedId = null;
+let locatedTimer = null;
 let searchQuery = "";
 let currentView = "canvas";
 let sortBy = "year";
@@ -278,13 +280,29 @@ function setView(view) {
     requestAnimationFrame(() => {
       applyTransform();
       syncHeaderHorizontalScroll();
-      if (selectedId) focusNode(selectedId);
+      if (selectedId) focusNode(selectedId, { center: true });
       else snapToNearestNodeIfEmpty();
     });
   }
 }
 
-function focusNode(nodeId) {
+function triggerLocatePulse(nodeId) {
+  locatedId = null;
+  nodesLayer.selectAll("g.node").classed("is-located", false);
+  if (locatedTimer) clearTimeout(locatedTimer);
+
+  requestAnimationFrame(() => {
+    locatedId = nodeId;
+    nodesLayer.selectAll("g.node").classed("is-located", (d) => d.id === locatedId);
+    locatedTimer = setTimeout(() => {
+      locatedId = null;
+      nodesLayer.selectAll("g.node").classed("is-located", false);
+    }, 850);
+  });
+}
+
+function focusNode(nodeId, options = {}) {
+  const { center = false } = options;
   const target = positionedNodes.find((n) => n.id === nodeId);
   if (!target) return;
 
@@ -298,17 +316,29 @@ function focusNode(nodeId) {
   const targetX = xScale(target.born);
   const targetY = target.y;
 
+  const panel = document.getElementById("detailPanel");
+  const isMobileOverlay = window.innerWidth <= 960 && panel?.classList.contains("has-selection");
+  const bottomOcclusion = isMobileOverlay ? (panel.offsetHeight + 42) : 0;
+
+  const usableHeight = Math.max(120, wrap.clientHeight - STICKY_HEADER_HEIGHT - bottomOcclusion);
+  const xRatio = center ? 0.5 : 0.35;
+  const yCenterOffset = STICKY_HEADER_HEIGHT + usableHeight * 0.5;
+
   const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
   const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
 
-  const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * 0.35));
-  const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - wrap.clientHeight * 0.45));
+  const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * xRatio));
+  const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - yCenterOffset));
 
   wrap.scrollTo({
     left: desiredScrollLeft,
     top: desiredScrollTop,
     behavior: "smooth"
   });
+
+  if (center) {
+    triggerLocatePulse(nodeId);
+  }
 }
 
 function renderGraph() {
@@ -379,7 +409,7 @@ function applyTransform() {
     .join("text")
     .attr("class", "sticky-era-label")
     .attr("x", (d) => (xScale(d.start) + xScale(d.end)) / 2)
-    .attr("y", 49)
+    .attr("y", 45)
     .attr("text-anchor", "middle")
     .text((d) => d.label);
 
@@ -388,7 +418,7 @@ function applyTransform() {
     .join("text")
     .attr("class", "sticky-year-label")
     .attr("x", (y) => xScale(y))
-    .attr("y", 24)
+    .attr("y", 22)
     .attr("text-anchor", "middle")
     .text((y) => y);
 
@@ -518,6 +548,7 @@ function updateSelection() {
 
   nodesLayer.selectAll("g.node")
     .classed("is-selected", (d) => d.id === selectedId)
+    .classed("is-located", (d) => d.id === locatedId)
     .classed("is-dimmed", (d) => {
       const matchesSearch = !q ||
         d.name.toLowerCase().includes(q) ||
@@ -545,6 +576,7 @@ function renderDetailPanel() {
   if (!panel) return;
 
   if (loadError) {
+    panel.classList.remove("has-selection");
     panel.innerHTML = `
       <div class="panel-empty">
         <p class="font-medium text-red-800">Nem sikerült betölteni az artists.json fájlt.</p>
@@ -554,6 +586,8 @@ function renderDetailPanel() {
   }
 
   const artist = graphData.nodes.find((n) => n.id === selectedId);
+  panel.classList.toggle("has-selection", Boolean(artist));
+
   if (!artist) {
     panel.innerHTML = `
       <div class="panel-empty">
@@ -592,7 +626,30 @@ function renderDetailPanel() {
     <div class="panel-card">
       <div class="flex items-center justify-between gap-2">
         <h2>${escapeAttr(artist.name)}</h2>
-        ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+        <div class="panel-header-actions">
+          ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+          <button
+            type="button"
+            class="icon-action-btn center-artist-btn"
+            data-center-id="${escapeAttr(artist.id)}"
+            title="Középre a hálózaton"
+            aria-label="Középre a hálózaton"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <circle cx="12" cy="12" r="7.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="icon-action-btn close-panel-btn"
+            title="Bezárás"
+            aria-label="Bezárás"
+          >
+            ×
+          </button>
+        </div>
       </div>
       <p class="meta">${artist.born}–${artist.died ?? ""} · ${escapeAttr(artist.movement || "")}</p>
       ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
@@ -611,6 +668,29 @@ function downloadFile(filename, content, mime) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+const moreMenuBtn = document.getElementById("moreMenuBtn");
+const moreMenuPopover = document.getElementById("moreMenuPopover");
+
+function closeMoreMenu() {
+  if (!moreMenuPopover || !moreMenuBtn) return;
+  moreMenuPopover.hidden = true;
+  moreMenuBtn.setAttribute("aria-expanded", "false");
+}
+
+moreMenuBtn?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (!moreMenuPopover) return;
+  const willOpen = moreMenuPopover.hidden;
+  moreMenuPopover.hidden = !willOpen;
+  moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
+});
+
+document.addEventListener("click", (event) => {
+  if (!moreMenuPopover || moreMenuPopover.hidden) return;
+  if (event.target.closest(".more-actions")) return;
+  closeMoreMenu();
+});
 
 document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
 document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
@@ -640,15 +720,26 @@ document.getElementById("artistListContainer")?.addEventListener("click", (event
   selectedId = targetId;
   setView("canvas");
   requestAnimationFrame(() => {
-    focusNode(targetId);
+    focusNode(targetId, { center: true });
   });
 });
 
 document.getElementById("detailPanel")?.addEventListener("click", (event) => {
+  if (event.target.closest(".close-panel-btn")) {
+    selectedId = null;
+    updateSelection();
+    return;
+  }
+  const centerBtn = event.target.closest(".center-artist-btn[data-center-id]");
+  if (centerBtn) {
+    const targetId = centerBtn.getAttribute("data-center-id");
+    if (targetId) focusNode(targetId, { center: true });
+    return;
+  }
   const btn = event.target.closest(".rel-link[data-artist-id]");
   if (!btn) return;
   const targetId = btn.getAttribute("data-artist-id");
-  if (targetId) focusNode(targetId);
+  if (targetId) focusNode(targetId, { center: true });
 });
 
 svg.on("click", () => {
@@ -720,16 +811,21 @@ document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
 });
 
 document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
+  closeMoreMenu();
   downloadFile("artists.json", JSON.stringify(graphData, null, 2), "application/json");
 });
 
 document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
+  closeMoreMenu();
   const serializer = new XMLSerializer();
   const source = serializer.serializeToString(svg.node());
   downloadFile("art_history_graph.svg", source, "image/svg+xml;charset=utf-8");
 });
 
-document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+document.getElementById("printBtn")?.addEventListener("click", () => {
+  closeMoreMenu();
+  window.print();
+});
 
 loadVersion()
   .then((version) => loadGraphData(version))
