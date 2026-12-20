@@ -19,6 +19,7 @@ body {
   margin: 0;
   padding: 0;
   height: 100dvh;
+  width: 100%;
   max-width: 100%;
   background: var(--bg);
   color: var(--ink);
@@ -41,6 +42,7 @@ body {
   justify-content: space-between;
   gap: 8px 12px;
   padding: 8px 14px;
+  width: 100%;
   max-width: 100%;
   overflow: visible;
   background: rgba(250, 249, 246, 0.97);
@@ -72,6 +74,7 @@ body {
   background: #1c1917;
   color: #faf9f6;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .meta-pill,
@@ -814,19 +817,28 @@ body:has(.workspace[data-view="list"]) .legend {
   html,
   body {
     height: 100dvh;
+    width: 100%;
+    max-width: 100%;
     overflow: hidden;
     overflow-x: clip;
   }
 
   .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     padding: 6px 10px;
     gap: 6px;
+    width: 100%;
+    max-width: 100%;
   }
 
   .toolbar-title {
+    display: flex;
     flex-wrap: nowrap;
     width: 100%;
+    min-width: 0;
     justify-content: space-between;
+    align-items: center;
   }
 
   .toolbar-title h1 {
@@ -841,22 +853,25 @@ body:has(.workspace[data-view="list"]) .legend {
   }
 
   .toolbar-controls {
+    display: grid;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    align-items: center;
     width: 100%;
-    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
     gap: 4px;
   }
 
   .view-toggle,
   .zoom-group,
   .more-actions {
-    flex: 0 0 auto;
+    min-width: 0;
   }
 
   .search-wrap {
-    order: 10;
-    flex: 1 1 100%;
-    min-width: 0;
+    grid-column: 1 / -1;
     width: 100%;
+    min-width: 0;
     max-width: 100%;
   }
 
@@ -865,6 +880,7 @@ body:has(.workspace[data-view="list"]) .legend {
     font-size: 16px;
     min-width: 0;
     width: 100%;
+    max-width: 100%;
   }
 
   .search-dropdown {
@@ -880,6 +896,8 @@ body:has(.workspace[data-view="list"]) .legend {
     display: block;
     height: 100%;
     min-height: 0;
+    width: 100%;
+    max-width: 100%;
     overflow: hidden;
   }
 
