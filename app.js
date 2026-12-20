@@ -807,6 +807,7 @@ function syncSearchClearButton() {
 function closeSearchDropdown() {
   if (!searchDropdown || !searchInput) return;
   searchDropdown.hidden = true;
+  searchDropdown.style.display = "none";
   activeSearchIndex = -1;
   searchInput.setAttribute("aria-expanded", "false");
 }
@@ -840,39 +841,37 @@ function renderSearchDropdown() {
   }
 
   searchMatches = getSearchMatches();
-  if (activeSearchIndex >= searchMatches.length) {
+  if (activeSearchIndex < 0 || activeSearchIndex >= searchMatches.length) {
     activeSearchIndex = searchMatches.length ? 0 : -1;
   }
 
   if (!searchMatches.length) {
     searchDropdown.innerHTML = `<li class="search-dropdown-empty">Nincs találat erre: „${escapeAttr(q)}”</li>`;
-    searchDropdown.hidden = false;
-    searchInput.setAttribute("aria-expanded", "true");
-    return;
+  } else {
+    searchDropdown.innerHTML = searchMatches
+      .map((artist, idx) => {
+        const years = `${artist.born}–${artist.died ?? ""}`;
+        const meta = [years, artist.movement].filter(Boolean).join(" · ");
+        return `
+          <li role="option" aria-selected="${idx === activeSearchIndex}">
+            <button
+              type="button"
+              class="search-dropdown-item ${idx === activeSearchIndex ? "is-active" : ""}"
+              data-search-id="${escapeAttr(artist.id)}"
+            >
+              <span class="search-dropdown-main">
+                <span class="search-dropdown-name">${escapeAttr(artist.name)}</span>
+                ${meta ? `<span class="search-dropdown-meta">${escapeAttr(meta)}</span>` : ""}
+              </span>
+              ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+            </button>
+          </li>`;
+      })
+      .join("");
   }
 
-  searchDropdown.innerHTML = searchMatches
-    .map((artist, idx) => {
-      const years = `${artist.born}–${artist.died ?? ""}`;
-      const meta = [years, artist.movement].filter(Boolean).join(" · ");
-      return `
-        <li role="option" aria-selected="${idx === activeSearchIndex}">
-          <button
-            type="button"
-            class="search-dropdown-item ${idx === activeSearchIndex ? "is-active" : ""}"
-            data-search-id="${escapeAttr(artist.id)}"
-          >
-            <span class="search-dropdown-main">
-              <span class="search-dropdown-name">${escapeAttr(artist.name)}</span>
-              ${meta ? `<span class="search-dropdown-meta">${escapeAttr(meta)}</span>` : ""}
-            </span>
-            ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
-          </button>
-        </li>`;
-    })
-    .join("");
-
   searchDropdown.hidden = false;
+  searchDropdown.style.display = "block";
   searchInput.setAttribute("aria-expanded", "true");
 }
 
