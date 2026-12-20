@@ -42,7 +42,7 @@ body {
   gap: 8px 12px;
   padding: 8px 14px;
   max-width: 100%;
-  overflow-x: clip;
+  overflow: visible;
   background: rgba(250, 249, 246, 0.97);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
