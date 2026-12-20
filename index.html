@@ -27,6 +27,9 @@
           type="search"
           placeholder="Keresés művészre vagy irányzatra…"
           aria-label="Keresés művészre vagy irányzatra"
+          aria-expanded="false"
+          aria-controls="searchDropdown"
+          autocomplete="off"
         />
         <button
           id="clearSearchBtn"
@@ -37,6 +40,13 @@
         >
           ×
         </button>
+        <ul
+          id="searchDropdown"
+          class="search-dropdown"
+          role="listbox"
+          aria-label="Keresési találatok"
+          hidden
+        ></ul>
       </div>
       <div class="zoom-group" role="group" aria-label="Nagyítás">
         <button id="zoomOutBtn" type="button" title="Kicsinyítés" aria-label="Kicsinyítés">−</button>
