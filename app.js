@@ -23,7 +23,7 @@ const BASE_RIGHT_X = 3400;
 const BASE_RIGHT_PAD = 180;
 const ZOOM_MIN = 0.65;
 const ZOOM_MAX = 3.5;
-const STICKY_HEADER_HEIGHT = 64;
+const STICKY_HEADER_HEIGHT = 58;
 
 let graphData = { nodes: [], edges: [] };
 let positionedNodes = [];
@@ -379,7 +379,7 @@ function applyTransform() {
     .join("text")
     .attr("class", "sticky-era-label")
     .attr("x", (d) => (xScale(d.start) + xScale(d.end)) / 2)
-    .attr("y", 49)
+    .attr("y", 45)
     .attr("text-anchor", "middle")
     .text((d) => d.label);
 
@@ -388,7 +388,7 @@ function applyTransform() {
     .join("text")
     .attr("class", "sticky-year-label")
     .attr("x", (y) => xScale(y))
-    .attr("y", 24)
+    .attr("y", 22)
     .attr("text-anchor", "middle")
     .text((y) => y);
 
@@ -545,6 +545,7 @@ function renderDetailPanel() {
   if (!panel) return;
 
   if (loadError) {
+    panel.classList.remove("has-selection");
     panel.innerHTML = `
       <div class="panel-empty">
         <p class="font-medium text-red-800">Nem sikerült betölteni az artists.json fájlt.</p>
@@ -554,6 +555,8 @@ function renderDetailPanel() {
   }
 
   const artist = graphData.nodes.find((n) => n.id === selectedId);
+  panel.classList.toggle("has-selection", Boolean(artist));
+
   if (!artist) {
     panel.innerHTML = `
       <div class="panel-empty">
@@ -611,6 +614,29 @@ function downloadFile(filename, content, mime) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+const moreMenuBtn = document.getElementById("moreMenuBtn");
+const moreMenuPopover = document.getElementById("moreMenuPopover");
+
+function closeMoreMenu() {
+  if (!moreMenuPopover || !moreMenuBtn) return;
+  moreMenuPopover.hidden = true;
+  moreMenuBtn.setAttribute("aria-expanded", "false");
+}
+
+moreMenuBtn?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  if (!moreMenuPopover) return;
+  const willOpen = moreMenuPopover.hidden;
+  moreMenuPopover.hidden = !willOpen;
+  moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
+});
+
+document.addEventListener("click", (event) => {
+  if (!moreMenuPopover || moreMenuPopover.hidden) return;
+  if (event.target.closest(".more-actions")) return;
+  closeMoreMenu();
+});
 
 document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
 document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
@@ -720,16 +746,21 @@ document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
 });
 
 document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
+  closeMoreMenu();
   downloadFile("artists.json", JSON.stringify(graphData, null, 2), "application/json");
 });
 
 document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
+  closeMoreMenu();
   const serializer = new XMLSerializer();
   const source = serializer.serializeToString(svg.node());
   downloadFile("art_history_graph.svg", source, "image/svg+xml;charset=utf-8");
 });
 
-document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+document.getElementById("printBtn")?.addEventListener("click", () => {
+  closeMoreMenu();
+  window.print();
+});
 
 loadVersion()
   .then((version) => loadGraphData(version))
