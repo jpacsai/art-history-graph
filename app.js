@@ -626,18 +626,33 @@ function renderDetailPanel() {
     <div class="panel-card">
       <div class="flex items-center justify-between gap-2">
         <h2>${escapeAttr(artist.name)}</h2>
-        <div class="flex items-center gap-2">
+        <div class="panel-header-actions">
           ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
-          <button type="button" class="close-panel-btn" aria-label="Bezárás">×</button>
+          <button
+            type="button"
+            class="icon-action-btn center-artist-btn"
+            data-center-id="${escapeAttr(artist.id)}"
+            title="Középre a hálózaton"
+            aria-label="Középre a hálózaton"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <circle cx="12" cy="12" r="7.5"></circle>
+              <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="icon-action-btn close-panel-btn"
+            title="Bezárás"
+            aria-label="Bezárás"
+          >
+            ×
+          </button>
         </div>
       </div>
       <p class="meta">${artist.born}–${artist.died ?? ""} · ${escapeAttr(artist.movement || "")}</p>
       ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
-      <div class="panel-actions">
-        <button type="button" class="center-artist-btn" data-center-id="${escapeAttr(artist.id)}">
-          Középre
-        </button>
-      </div>
       ${artist.note ? `<p class="note mt-3">${escapeAttr(artist.note)}</p>` : ""}
       <h3 class="mt-4">Kapcsolatok</h3>
       <ul class="rel-list">${rels || "<li>Nincs rögzített kapcsolat.</li>"}</ul>
