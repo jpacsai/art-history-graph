@@ -204,6 +204,70 @@ body {
   outline: none;
 }
 
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(28, 25, 23, 0.14);
+}
+
+.search-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-dropdown-item:hover,
+.search-dropdown-item.is-active {
+  background: #f4f1ea;
+}
+
+.search-dropdown-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-dropdown-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.search-dropdown-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-dropdown-empty {
+  padding: 10px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
 .toolbar-controls button,
 .sort-btn {
   padding: 6px 10px;
@@ -801,6 +865,10 @@ body:has(.workspace[data-view="list"]) .legend {
     font-size: 16px;
     min-width: 0;
     width: 100%;
+  }
+
+  .search-dropdown {
+    max-height: 240px;
   }
 
   .toolbar-controls button {
