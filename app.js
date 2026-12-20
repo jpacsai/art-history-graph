@@ -304,7 +304,7 @@ function triggerLocatePulse(nodeId) {
 }
 
 function focusNode(nodeId, options = {}) {
-  const { center = false } = options;
+  const { center = false, keepVisibleOnly = false } = options;
   const target = positionedNodes.find((n) => n.id === nodeId);
   if (!target) return;
 
@@ -320,14 +320,37 @@ function focusNode(nodeId, options = {}) {
 
   const panel = document.getElementById("detailPanel");
   const isMobileOverlay = window.innerWidth <= 960 && panel?.classList.contains("has-selection");
-  const bottomOcclusion = isMobileOverlay ? (panel.offsetHeight + 42) : 0;
+  const panelRect = isMobileOverlay ? panel.getBoundingClientRect() : null;
+  const wrapRect = wrap.getBoundingClientRect();
+  const bottomOcclusion = isMobileOverlay && panelRect
+    ? Math.max(0, wrapRect.bottom - panelRect.top) + 28
+    : 0;
 
   const usableHeight = Math.max(120, wrap.clientHeight - STICKY_HEADER_HEIGHT - bottomOcclusion);
-  const xRatio = center ? 0.5 : 0.35;
-  const yCenterOffset = STICKY_HEADER_HEIGHT + usableHeight * 0.5;
-
   const maxScrollLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
   const maxScrollTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+
+  if (keepVisibleOnly && isMobileOverlay && panelRect) {
+    const nodeScreenY = wrapRect.top + STICKY_HEADER_HEIGHT + (targetY - wrap.scrollTop);
+    const safeBottomY = panelRect.top - 28;
+    const safeTopY = wrapRect.top + STICKY_HEADER_HEIGHT + 24;
+
+    let desiredTop = wrap.scrollTop;
+    if (nodeScreenY > safeBottomY) {
+      desiredTop = wrap.scrollTop + (nodeScreenY - safeBottomY);
+    } else if (nodeScreenY < safeTopY) {
+      desiredTop = wrap.scrollTop - (safeTopY - nodeScreenY);
+    }
+
+    desiredTop = Math.max(0, Math.min(maxScrollTop, desiredTop));
+    if (Math.abs(desiredTop - wrap.scrollTop) > 2) {
+      wrap.scrollTo({ left: wrap.scrollLeft, top: desiredTop, behavior: "smooth" });
+    }
+    return;
+  }
+
+  const xRatio = center ? 0.5 : 0.35;
+  const yCenterOffset = STICKY_HEADER_HEIGHT + usableHeight * 0.5;
 
   const desiredScrollLeft = Math.max(0, Math.min(maxScrollLeft, targetX - wrap.clientWidth * xRatio));
   const desiredScrollTop = Math.max(0, Math.min(maxScrollTop, targetY - yCenterOffset));
@@ -364,8 +387,14 @@ function renderGraph() {
     .classed("is-hungarian", (d) => Boolean(d.hungarian))
     .on("click", (event, d) => {
       event.stopPropagation();
-      selectedId = selectedId === d.id ? null : d.id;
-      updateSelection();
+      if (selectedId === d.id) {
+        selectedId = null;
+        updateSelection();
+      } else {
+        selectedId = d.id;
+        updateSelection();
+        requestAnimationFrame(() => focusNode(d.id, { center: false, keepVisibleOnly: true }));
+      }
     })
     .select("text.node-name")
     .text((d) => `${d.name} (${d.born})`);
@@ -688,6 +717,15 @@ moreMenuBtn?.addEventListener("click", (event) => {
   moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
 });
 
+document.addEventListener("click", (event) => {
+  if (searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
+    closeSearchDropdown();
+  }
+  if (!moreMenuPopover || moreMenuPopover.hidden) return;
+  if (event.target.closest(".more-actions")) return;
+  closeMoreMenu();
+});
+
 document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
 document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
 
@@ -951,15 +989,6 @@ clearSearchBtn?.addEventListener("click", () => {
   closeSearchDropdown();
   updateSelection();
   searchInput.focus();
-});
-
-document.addEventListener("click", (event) => {
-  if (searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
-    closeSearchDropdown();
-  }
-  if (!moreMenuPopover || moreMenuPopover.hidden) return;
-  if (event.target.closest(".more-actions")) return;
-  closeMoreMenu();
 });
 
 syncSearchClearButton();
