@@ -303,6 +303,25 @@ function triggerLocatePulse(nodeId) {
   });
 }
 
+function clearSelection({ clearMatchingSearch = false } = {}) {
+  const prevSelected = selectedId ? graphData.nodes.find((n) => n.id === selectedId) : null;
+  selectedId = null;
+
+  if (
+    clearMatchingSearch &&
+    prevSelected &&
+    searchInput &&
+    searchQuery.trim().toLowerCase() === prevSelected.name.toLowerCase()
+  ) {
+    searchInput.value = "";
+    searchQuery = "";
+    syncSearchClearButton();
+    closeSearchDropdown();
+  }
+
+  updateSelection();
+}
+
 function focusNode(nodeId, options = {}) {
   const { center = false, keepVisibleOnly = false } = options;
   const target = positionedNodes.find((n) => n.id === nodeId);
@@ -388,8 +407,7 @@ function renderGraph() {
     .on("click", (event, d) => {
       event.stopPropagation();
       if (selectedId === d.id) {
-        selectedId = null;
-        updateSelection();
+        clearSelection({ clearMatchingSearch: true });
       } else {
         selectedId = d.id;
         updateSelection();
@@ -760,8 +778,7 @@ document.getElementById("artistListContainer")?.addEventListener("click", (event
 
 document.getElementById("detailPanel")?.addEventListener("click", (event) => {
   if (event.target.closest(".close-panel-btn")) {
-    selectedId = null;
-    updateSelection();
+    clearSelection({ clearMatchingSearch: true });
     return;
   }
   const centerBtn = event.target.closest(".center-artist-btn[data-center-id]");
@@ -777,8 +794,7 @@ document.getElementById("detailPanel")?.addEventListener("click", (event) => {
 });
 
 svg.on("click", () => {
-  selectedId = null;
-  updateSelection();
+  clearSelection({ clearMatchingSearch: true });
 });
 
 const canvasWrap = document.querySelector(".canvas-wrap");
