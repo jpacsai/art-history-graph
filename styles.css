@@ -428,7 +428,7 @@ body {
 }
 
 .sticky-era-label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   fill: #57534e;
   paint-order: stroke;
@@ -464,7 +464,7 @@ body {
 
 .edge.is-dimmed,
 .node.is-dimmed {
-  opacity: 0.16;
+  opacity: 0.28;
 }
 
 .node {
