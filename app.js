@@ -626,6 +626,11 @@ function getWikipediaUrl(artist) {
   return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(artist.name)}`;
 }
 
+function getWikiArtUrl(artist) {
+  if (artist.wikiart) return artist.wikiart;
+  return `https://www.wikiart.org/en/Search/${encodeURIComponent(artist.name)}`;
+}
+
 function renderDetailPanel() {
   const panel = document.getElementById("detailPanel");
   if (!panel) return;
@@ -679,6 +684,8 @@ function renderDetailPanel() {
 
   const wikiUrl = getWikipediaUrl(artist);
   const wikiLabel = artist.wikipedia ? "Wikipédia-oldal" : "Keresés a Wikipédián";
+  const wikiArtUrl = getWikiArtUrl(artist);
+  const wikiArtLabel = artist.wikiart ? "WikiArt-oldal" : "Keresés a WikiArton";
 
   panel.innerHTML = `
     <div class="panel-card">
@@ -714,7 +721,7 @@ function renderDetailPanel() {
       ${artist.note ? `<p class="note mt-3">${escapeAttr(artist.note)}</p>` : ""}
       <h3 class="mt-4">Kapcsolatok</h3>
       <ul class="rel-list">${rels || "<li>Nincs rögzített kapcsolat.</li>"}</ul>
-      <p class="mt-3">
+      <p class="mt-3 flex flex-wrap gap-3">
         <a
           href="${escapeAttr(wikiUrl)}"
           target="_blank"
@@ -722,6 +729,14 @@ function renderDetailPanel() {
           class="rel-link"
         >
           ${escapeAttr(wikiLabel)} ↗
+        </a>
+        <a
+          href="${escapeAttr(wikiArtUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rel-link"
+        >
+          ${escapeAttr(wikiArtLabel)} ↗
         </a>
       </p>
     </div>`;
