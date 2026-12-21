@@ -620,6 +620,12 @@ function escapeAttr(value) {
   return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
+function getWikipediaUrl(artist) {
+  if (artist.wikipedia) return artist.wikipedia;
+  const lang = artist.hungarian ? "hu" : "en";
+  return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(artist.name)}`;
+}
+
 function renderDetailPanel() {
   const panel = document.getElementById("detailPanel");
   if (!panel) return;
@@ -671,6 +677,9 @@ function renderDetailPanel() {
     })
     .join("");
 
+  const wikiUrl = getWikipediaUrl(artist);
+  const wikiLabel = artist.wikipedia ? "Wikipédia-oldal" : "Keresés a Wikipédián";
+
   panel.innerHTML = `
     <div class="panel-card">
       <div class="flex items-center justify-between gap-2">
@@ -705,6 +714,16 @@ function renderDetailPanel() {
       ${artist.note ? `<p class="note mt-3">${escapeAttr(artist.note)}</p>` : ""}
       <h3 class="mt-4">Kapcsolatok</h3>
       <ul class="rel-list">${rels || "<li>Nincs rögzített kapcsolat.</li>"}</ul>
+      <p class="mt-3">
+        <a
+          href="${escapeAttr(wikiUrl)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rel-link"
+        >
+          ${escapeAttr(wikiLabel)} ↗
+        </a>
+      </p>
     </div>`;
 }
 
