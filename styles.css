@@ -321,6 +321,10 @@ body {
   box-shadow: 0 10px 24px rgba(28, 25, 23, 0.12);
 }
 
+.more-popover[hidden] {
+  display: none;
+}
+
 .more-popover button {
   width: 100%;
   text-align: left;
@@ -337,8 +341,9 @@ body {
     display: none;
   }
 
-  .more-popover {
-    display: flex !important;
+  .more-popover,
+  .more-popover[hidden] {
+    display: flex;
     position: static;
     flex-direction: row;
     min-width: 0;
@@ -533,11 +538,27 @@ body {
   height: 100%;
 }
 
+.panel-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
 .panel-header-actions {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .icon-action-btn {
@@ -573,7 +594,7 @@ body {
 }
 
 .close-panel-btn {
-  display: none;
+  display: inline-flex;
 }
 
 .list-view {
