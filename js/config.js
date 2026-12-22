@@ -23,3 +23,5 @@ const ZOOM_MIN = 0.65;
 const ZOOM_MAX = 3.5;
 const STICKY_HEADER_HEIGHT = 58;
 const PAN_THRESHOLD_PX = 5;
+const NODE_RADIUS = 8;
+const ARROW_CLEARANCE = 2.5; // kis lélegzet a kör pereme és a nyílhegy hegye között
