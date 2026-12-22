@@ -1,77 +1,119 @@
 const LABEL_GAP = 13;
 const HIT_AREA_HEIGHT = 26;
 
-var baseWidth = typeof baseWidth === "number" && baseWidth > 0 ? baseWidth : 3200;
-var baseHeight = typeof baseHeight === "number" && baseHeight > 0 ? baseHeight : 1400;
-var zoomScale = typeof zoomScale === "number" && zoomScale > 0 ? zoomScale : 1;
-var graphData = typeof graphData === "object" && graphData ? graphData : { nodes: [], edges: [] };
-var selectedId = typeof selectedId === "undefined" ? null : selectedId;
-var locatedId = typeof locatedId === "undefined" ? null : locatedId;
-var hasMousePanned = typeof hasMousePanned === "boolean" ? hasMousePanned : false;
-var isMousePanning = typeof isMousePanning === "boolean" ? isMousePanning : false;
-var suppressNextCanvasClick = typeof suppressNextCanvasClick === "boolean" ? suppressNextCanvasClick : false;
+function getBaseWidth() {
+  return typeof baseWidth === "number" && baseWidth > 0 ? baseWidth : 3200;
+}
 
-var svg = typeof svg !== "undefined" && svg && typeof svg.select === "function" ? svg : d3.select("#graphSvg");
-var headerSvg = typeof headerSvg !== "undefined" && headerSvg && typeof headerSvg.select === "function" ? headerSvg : d3.select("#headerSvg");
+function getBaseHeight() {
+  return typeof baseHeight === "number" && baseHeight > 0 ? baseHeight : 1400;
+}
 
-var erasLayer = typeof erasLayer !== "undefined" && erasLayer ? erasLayer : null;
-var edgesLayer = typeof edgesLayer !== "undefined" && edgesLayer ? edgesLayer : null;
-var nodesLayer = typeof nodesLayer !== "undefined" && nodesLayer ? nodesLayer : null;
+function setBaseHeight(nextHeight) {
+  const value = Math.max(900, Math.ceil(nextHeight));
+  try {
+    baseHeight = value;
+  } catch (_) {
+    window.__graphBaseHeight = value;
+  }
+}
 
-var xScale =
-  typeof xScale === "function"
-    ? xScale
-    : d3.scaleLinear().domain([1300, 2050]).range([120, baseWidth - 220]);
+function getZoomScale() {
+  return typeof zoomScale === "number" && zoomScale > 0 ? zoomScale : 1;
+}
+
+function getGraphData() {
+  return typeof graphData === "object" && graphData ? graphData : { nodes: [], edges: [] };
+}
+
+function getSelectedId() {
+  return typeof selectedId === "undefined" ? null : selectedId;
+}
+
+function getLocatedId() {
+  return typeof locatedId === "undefined" ? null : locatedId;
+}
+
+function getHasMousePanned() {
+  return typeof hasMousePanned === "boolean" ? hasMousePanned : false;
+}
+
+function getSvg() {
+  if (typeof svg !== "undefined" && svg && typeof svg.select === "function") {
+    return svg;
+  }
+  return d3.select("#graphSvg");
+}
+
+function getHeaderSvg() {
+  if (typeof headerSvg !== "undefined" && headerSvg && typeof headerSvg.select === "function") {
+    return headerSvg;
+  }
+  return d3.select("#headerSvg");
+}
+
+function getXScale(nodes = []) {
+  if (typeof xScale === "function") {
+    return xScale;
+  }
+  const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
+  const minYear = years.length ? Math.min(...years) : 1300;
+  const maxYear = years.length ? Math.max(...years) : 2050;
+  return d3.scaleLinear().domain([minYear - 20, maxYear + 30]).range([120, getBaseWidth() - 220]);
+}
 
 function getNodeRadius() {
   return typeof globalThis.NODE_RADIUS === "number" ? globalThis.NODE_RADIUS : 6;
 }
 
 function ensureGraphLayers() {
-  if (!svg || typeof svg.empty !== "function" || svg.empty()) {
-    svg = d3.select("#graphSvg");
-  }
-  if (!headerSvg || typeof headerSvg.empty !== "function" || headerSvg.empty()) {
-    headerSvg = d3.select("#headerSvg");
-  }
-  if (!svg || svg.empty()) return;
-
-  if (!erasLayer || erasLayer.empty()) {
-    const existing = svg.select("g.eras-layer");
-    erasLayer = existing.empty() ? svg.append("g").attr("class", "eras-layer") : existing;
-    window.erasLayer = erasLayer;
+  const currentSvg = getSvg();
+  if (!currentSvg || typeof currentSvg.empty !== "function" || currentSvg.empty()) {
+    return { svg: null, headerSvg: getHeaderSvg(), erasLayer: null, edgesLayer: null, nodesLayer: null };
   }
 
-  if (!edgesLayer || edgesLayer.empty()) {
-    const existing = svg.select("g.edges-layer");
-    edgesLayer = existing.empty() ? svg.append("g").attr("class", "edges-layer") : existing;
-    window.edgesLayer = edgesLayer;
-  }
+  const getOrAppend = (cls) => {
+    const existing = currentSvg.select(`g.${cls}`);
+    return existing.empty() ? currentSvg.append("g").attr("class", cls) : existing;
+  };
 
-  if (!nodesLayer || nodesLayer.empty()) {
-    const existing = svg.select("g.nodes-layer");
-    nodesLayer = existing.empty() ? svg.append("g").attr("class", "nodes-layer") : existing;
-    window.nodesLayer = nodesLayer;
-  }
+  const eras = typeof erasLayer !== "undefined" && erasLayer && !erasLayer.empty() ? erasLayer : getOrAppend("eras-layer");
+  const edges = typeof edgesLayer !== "undefined" && edgesLayer && !edgesLayer.empty() ? edgesLayer : getOrAppend("edges-layer");
+  const nodes = typeof nodesLayer !== "undefined" && nodesLayer && !nodesLayer.empty() ? nodesLayer : getOrAppend("nodes-layer");
+
+  return {
+    svg: currentSvg,
+    headerSvg: getHeaderSvg(),
+    erasLayer: eras,
+    edgesLayer: edges,
+    nodesLayer: nodes
+  };
 }
 
 function stopMousePan() {
-  isMousePanning = false;
   const wrap = document.querySelector(".canvas-wrap");
   wrap?.classList.remove("is-grabbing");
-  if (hasMousePanned) {
-    suppressNextCanvasClick = true;
+  try {
+    isMousePanning = false;
+  } catch (_) {}
+  if (getHasMousePanned()) {
+    try {
+      suppressNextCanvasClick = true;
+    } catch (_) {}
     requestAnimationFrame(() => {
-      hasMousePanned = false;
+      try {
+        hasMousePanned = false;
+      } catch (_) {}
     });
   }
 }
 
 function updateZoomButtons() {
+  const scale = getZoomScale();
   const zoomOutBtn = document.getElementById("zoomOutBtn");
   const zoomInBtn = document.getElementById("zoomInBtn");
-  if (zoomOutBtn) zoomOutBtn.disabled = zoomScale <= 0.4;
-  if (zoomInBtn) zoomInBtn.disabled = zoomScale >= 3;
+  if (zoomOutBtn) zoomOutBtn.disabled = scale <= 0.4;
+  if (zoomInBtn) zoomInBtn.disabled = scale >= 3;
 }
 
 function updateMetaCount(nodeCount, edgeCount) {
@@ -82,29 +124,33 @@ function updateMetaCount(nodeCount, edgeCount) {
 }
 
 function updateHighlightState() {
-  if (!nodesLayer || !edgesLayer) return;
+  const { nodesLayer: nodes, edgesLayer: edges } = ensureGraphLayers();
+  if (!nodes || !edges) return;
 
-  const activeId = selectedId || locatedId;
+  const data = getGraphData();
+  const selId = getSelectedId();
+  const locId = getLocatedId();
+  const activeId = selId || locId;
   const connectedIds = new Set();
 
   if (activeId) {
     connectedIds.add(activeId);
-    (graphData.edges || []).forEach((edge) => {
+    (data.edges || []).forEach((edge) => {
       if (edge.source === activeId) connectedIds.add(edge.target);
       if (edge.target === activeId) connectedIds.add(edge.source);
     });
   }
 
-  nodesLayer.selectAll("g.node")
-    .classed("is-selected", (d) => d.id === selectedId)
-    .classed("is-located", (d) => d.id === locatedId)
+  nodes.selectAll("g.node")
+    .classed("is-selected", (d) => d.id === selId)
+    .classed("is-located", (d) => d.id === locId)
     .classed("is-dimmed", (d) => Boolean(activeId) && !connectedIds.has(d.id));
 
-  edgesLayer.selectAll("path.edge")
+  edges.selectAll("path.edge")
     .classed("is-highlighted", (d) => Boolean(activeId) && (d.source.id === activeId || d.target.id === activeId))
     .classed("is-dimmed", (d) => Boolean(activeId) && d.source.id !== activeId && d.target.id !== activeId);
 
-  edgesLayer.selectAll("polygon.edge-arrow")
+  edges.selectAll("polygon.edge-arrow")
     .classed("is-highlighted", (d) => Boolean(activeId) && (d.source.id === activeId || d.target.id === activeId))
     .classed("is-dimmed", (d) => Boolean(activeId) && d.source.id !== activeId && d.target.id !== activeId);
 }
@@ -127,8 +173,10 @@ function buildNodeHitBox(d, textNode) {
 }
 
 function syncNodeHitAreas() {
-  if (!nodesLayer) return;
-  nodesLayer.selectAll("g.node").each(function (d) {
+  const { nodesLayer: nodes } = ensureGraphLayers();
+  if (!nodes) return;
+
+  nodes.selectAll("g.node").each(function (d) {
     const g = d3.select(this);
     const textNode = g.select("text.node-name").node();
     const box = buildNodeHitBox(d, textNode);
@@ -142,10 +190,12 @@ function syncNodeHitAreas() {
 }
 
 function computeLayout(nodes = []) {
+  const scaleX = getXScale(nodes);
+  const width = getBaseWidth();
   const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
   const minYear = years.length ? Math.min(...years) : 1300;
   const maxYear = years.length ? Math.max(...years) : 2050;
-  xScale.domain([minYear - 20, maxYear + 30]).range([120, baseWidth - 220]);
+  scaleX.domain([minYear - 20, maxYear + 30]).range([120, width - 220]);
 
   const rowHeight = 36;
   const topOffset = 90;
@@ -157,7 +207,7 @@ function computeLayout(nodes = []) {
     const row = columnCounts.get(bucket) || 0;
     columnCounts.set(bucket, row + 1);
 
-    const x = xScale(born);
+    const x = scaleX(born);
     const y = topOffset + (row + (index % 2) * 0.25) * rowHeight;
 
     return {
@@ -169,20 +219,21 @@ function computeLayout(nodes = []) {
   });
 
   const maxY = positioned.reduce((acc, n) => Math.max(acc, n.y), topOffset);
-  baseHeight = Math.max(900, Math.ceil(maxY + 120));
+  setBaseHeight(maxY + 120);
   return positioned;
 }
 
 function buildRenderEdges(edges = [], byId = new Map()) {
+  const scaleX = getXScale(Array.from(byId.values()));
   return edges
     .map((edge, idx) => {
       const source = byId.get(edge.source);
       const target = byId.get(edge.target);
       if (!source || !target) return null;
 
-      const x1 = xScale(source.born);
+      const x1 = scaleX(source.born);
       const y1 = source.y;
-      const x2 = xScale(target.born);
+      const x2 = scaleX(target.born);
       const y2 = target.y;
       const midX = (x1 + x2) / 2;
 
@@ -202,9 +253,11 @@ function buildRenderEdges(edges = [], byId = new Map()) {
 }
 
 function renderErasAndGrid(nodes = []) {
-  ensureGraphLayers();
-  if (!svg || svg.empty() || !erasLayer) return;
+  const { svg: currentSvg, erasLayer: eras } = ensureGraphLayers();
+  if (!currentSvg || !eras) return;
 
+  const scaleX = getXScale(nodes);
+  const height = getBaseHeight();
   const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
   const minYear = years.length ? Math.floor(Math.min(...years) / 50) * 50 : 1300;
   const maxYear = years.length ? Math.ceil(Math.max(...years) / 50) * 50 : 2050;
@@ -213,7 +266,7 @@ function renderErasAndGrid(nodes = []) {
     ticks.push(yr);
   }
 
-  const lines = erasLayer.selectAll("line.grid-year").data(ticks, (d) => d);
+  const lines = eras.selectAll("line.grid-year").data(ticks, (d) => d);
   lines.exit().remove();
   lines
     .enter()
@@ -222,16 +275,18 @@ function renderErasAndGrid(nodes = []) {
     .attr("stroke", "#e8e4dc")
     .attr("stroke-width", 1)
     .merge(lines)
-    .attr("x1", (d) => xScale(d))
-    .attr("x2", (d) => xScale(d))
+    .attr("x1", (d) => scaleX(d))
+    .attr("x2", (d) => scaleX(d))
     .attr("y1", 0)
-    .attr("y2", baseHeight);
+    .attr("y2", height);
 }
 
 function renderArrows(edges = []) {
-  if (!edgesLayer) return;
+  const { edgesLayer: layer } = ensureGraphLayers();
+  if (!layer) return;
+
   const masterEdges = edges.filter((e) => e.type === "master");
-  const arrowSel = edgesLayer
+  const arrowSel = layer
     .selectAll("polygon.edge-arrow")
     .data(masterEdges, (d) => d.key);
 
@@ -259,32 +314,36 @@ function renderArrows(edges = []) {
 }
 
 function applyTransform() {
-  ensureGraphLayers();
-  if (!svg || svg.empty()) return;
+  const { svg: currentSvg, headerSvg: currentHeader, nodesLayer: nodes } = ensureGraphLayers();
+  if (!currentSvg) return;
 
-  const scaledWidth = baseWidth * zoomScale;
-  const scaledHeight = baseHeight * zoomScale;
+  const width = getBaseWidth();
+  const height = getBaseHeight();
+  const scale = getZoomScale();
+  const scaledWidth = width * scale;
+  const scaledHeight = height * scale;
 
-  svg
+  currentSvg
     .attr("width", scaledWidth)
     .attr("height", scaledHeight)
-    .attr("viewBox", `0 0 ${baseWidth} ${baseHeight}`);
+    .attr("viewBox", `0 0 ${width} ${height}`);
 
-  if (headerSvg && !headerSvg.empty()) {
-    headerSvg
+  if (currentHeader && !currentHeader.empty()) {
+    currentHeader
       .attr("width", scaledWidth)
       .attr("height", 58)
-      .attr("viewBox", `0 0 ${baseWidth} 58`);
+      .attr("viewBox", `0 0 ${width} 58`);
   }
 
   if (typeof renderStickyHeader === "function") {
     renderStickyHeader();
   }
 
-  if (nodesLayer) {
-    nodesLayer
+  if (nodes) {
+    const scaleX = getXScale(getGraphData().nodes || []);
+    nodes
       .selectAll("g.node")
-      .attr("transform", (d) => `translate(${xScale(d.born)}, ${d.y})`);
+      .attr("transform", (d) => `translate(${scaleX(d.born)}, ${d.y})`);
   }
 
   syncNodeHitAreas();
@@ -295,17 +354,18 @@ function applyTransform() {
 }
 
 function renderGraph() {
-  ensureGraphLayers();
-  if (!svg || svg.empty() || !edgesLayer || !nodesLayer) return;
+  const { svg: currentSvg, edgesLayer: edgesLayerEl, nodesLayer: nodesLayerEl } = ensureGraphLayers();
+  if (!currentSvg || !edgesLayerEl || !nodesLayerEl) return;
 
+  const data = getGraphData();
   const radius = getNodeRadius();
-  const positionedNodes = computeLayout(graphData.nodes || []);
+  const positionedNodes = computeLayout(data.nodes || []);
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
-  const edges = buildRenderEdges(graphData.edges || [], byId);
+  const edges = buildRenderEdges(data.edges || [], byId);
 
   renderErasAndGrid(positionedNodes);
 
-  const edgeSelection = edgesLayer
+  const edgeSelection = edgesLayerEl
     .selectAll("path.edge")
     .data(edges, (d) => d.key);
 
@@ -320,7 +380,7 @@ function renderGraph() {
 
   renderArrows(edges);
 
-  const nodeSelection = nodesLayer
+  const nodeSelection = nodesLayerEl
     .selectAll("g.node")
     .data(positionedNodes, (d) => d.id);
 
@@ -348,18 +408,22 @@ function renderGraph() {
     .attr("dy", 4);
 
   const nodeMerged = nodeEnter.merge(nodeSelection);
+  const selId = getSelectedId();
+  const locId = getLocatedId();
 
   nodeMerged
     .classed("is-hungarian", (d) => Boolean(d.hungarian))
-    .classed("is-selected", (d) => d.id === selectedId)
-    .classed("is-located", (d) => d.id === locatedId)
+    .classed("is-selected", (d) => d.id === selId)
+    .classed("is-located", (d) => d.id === locId)
     .on("click", (event, d) => {
       event.stopPropagation();
-      if (hasMousePanned) return;
+      if (getHasMousePanned()) return;
       if (typeof selectArtist === "function") {
         selectArtist(d.id);
       } else {
-        selectedId = d.id;
+        try {
+          selectedId = d.id;
+        } catch (_) {}
         updateHighlightState();
         if (typeof renderDetailPanel === "function") renderDetailPanel();
       }
