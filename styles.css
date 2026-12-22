@@ -365,13 +365,17 @@ body {
 .workspace {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   width: 100%;
   max-width: 100%;
   overflow: hidden;
   position: relative;
+}
+
+.workspace:has(.detail-panel.has-selection) {
+  grid-template-columns: minmax(0, 1fr) 310px;
 }
 
 .workspace[data-view="list"] {
@@ -396,6 +400,21 @@ body {
   height: 100%;
   min-width: 0;
   min-height: 0;
+}
+
+.canvas-wrap,
+.timeline-sticky-header,
+#headerSvg,
+#graphSvg,
+.node,
+.node-name,
+.sticky-year-label,
+.sticky-era-label {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .canvas-wrap.is-grabbing,
@@ -545,6 +564,10 @@ body {
   stroke: rgba(250, 249, 246, 0.92);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+.detail-panel:not(.has-selection) {
+  display: none;
 }
 
 .detail-panel {
@@ -1069,72 +1092,3 @@ body:has(.workspace[data-view="list"]) .legend {
   .artist-row {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 10px;
-    padding: 10px 12px;
-  }
-
-  .artist-row-line1 {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-
-  .artist-row-line2 {
-    -webkit-line-clamp: 2;
-  }
-
-  .app-footer {
-    padding: 5px 10px calc(5px + env(safe-area-inset-bottom, 0px));
-    font-size: 0.72rem;
-  }
-
-  .legend {
-    gap: 8px;
-  }
-}
-
-@media print {
-  @page {
-    size: landscape;
-    margin: 8mm;
-  }
-
-  .toolbar,
-  .timeline-sticky-header,
-  .detail-panel,
-  .app-footer,
-  .more-popover,
-  .search-dropdown {
-    display: none !important;
-  }
-
-  html,
-  body,
-  .workspace,
-  .canvas-wrap {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: none !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: var(--bg) !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  #graphSvg {
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .edge {
-    fill: none !important;
-  }
-}
