@@ -6,6 +6,8 @@ const MIN_VERTICAL_GAP = 34;
 const TOP_OFFSET = 96;
 const ARROW_LEN = 7;
 const ARROW_HALF_WIDTH = 3.6;
+const MIN_ZOOM = 0.4;
+const MAX_ZOOM = 3;
 
 const ERA_BANDS = [
   { label: "Középkor / Kora reneszánsz", start: 1250, end: 1490, color: "rgba(180, 155, 120, 0.10)" },
@@ -17,6 +19,7 @@ const ERA_BANDS = [
 ];
 
 let computedBaseHeight = 1400;
+let fallbackZoomScale = 1;
 let activeTimelineScale = null;
 let lastScaleSignature = "";
 
@@ -41,7 +44,54 @@ function setBaseHeight(nextHeight) {
 }
 
 function getZoomScale() {
-  return typeof zoomScale === "number" && zoomScale > 0 ? zoomScale : 1;
+  if (typeof window.__graphZoomScale === "number" && window.__graphZoomScale > 0) {
+    return window.__graphZoomScale;
+  }
+  if (typeof zoomScale === "number" && zoomScale > 0) {
+    return zoomScale;
+  }
+  return fallbackZoomScale;
+}
+
+function writeZoomScale(nextScale) {
+  const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Number(nextScale) || 1));
+  fallbackZoomScale = clamped;
+  window.__graphZoomScale = clamped;
+  try {
+    zoomScale = clamped;
+  } catch (_) {}
+  return clamped;
+}
+
+function setZoomScale(nextScale, anchorClientX = null) {
+  const wrap = document.querySelector(".canvas-wrap");
+  const prevScale = getZoomScale();
+  const next = writeZoomScale(nextScale);
+
+  if (wrap && prevScale > 0 && Math.abs(next - prevScale) > 0.0001) {
+    const rect = wrap.getBoundingClientRect();
+    const anchorX =
+      typeof anchorClientX === "number" && Number.isFinite(anchorClientX)
+        ? anchorClientX - rect.left
+        : wrap.clientWidth / 2;
+    const contentX = (wrap.scrollLeft + anchorX) / prevScale;
+    applyTransform();
+    wrap.scrollLeft = Math.max(0, contentX * next - anchorX);
+    if (typeof syncHeaderHorizontalScroll === "function") {
+      syncHeaderHorizontalScroll();
+    }
+    return next;
+  }
+
+  applyTransform();
+  return next;
+}
+
+function resetZoomScale() {
+  const wrap = document.querySelector(".canvas-wrap");
+  writeZoomScale(1);
+  applyTransform();
+  wrap?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
 }
 
 function getGraphData() {
@@ -173,8 +223,8 @@ function updateZoomButtons() {
   const scale = getZoomScale();
   const zoomOutBtn = document.getElementById("zoomOutBtn");
   const zoomInBtn = document.getElementById("zoomInBtn");
-  if (zoomOutBtn) zoomOutBtn.disabled = scale <= 0.4;
-  if (zoomInBtn) zoomInBtn.disabled = scale >= 3;
+  if (zoomOutBtn) zoomOutBtn.disabled = scale <= MIN_ZOOM + 0.001;
+  if (zoomInBtn) zoomInBtn.disabled = scale >= MAX_ZOOM - 0.001;
 }
 
 function updateMetaCount(nodeCount, edgeCount) {
@@ -662,3 +712,6 @@ function renderGraph() {
     renderDetailPanel();
   }
 }
+
+window.setZoomScale = setZoomScale;
+window.resetZoomScale = resetZoomScale;
