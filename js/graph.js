@@ -261,14 +261,38 @@ function focusNode(nodeId, options = {}) {
   }
 }
 
-function getArrowEndPoint(fromX, fromY, toX, toY, radiusWithGap) {
-  const dx = toX - fromX;
-  const dy = toY - fromY;
-  const len = Math.hypot(dx, dy) || 1;
+function cubicBezierPoint(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  const tt = t * t;
+  const uu = u * u;
+  const uuu = uu * u;
+  const ttt = tt * t;
   return {
-    x: toX - (dx / len) * radiusWithGap,
-    y: toY - (dy / len) * radiusWithGap
+    x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+    y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
   };
+}
+
+function getTrimmedEdgePath(sx, sy, ex, ey, trimRadius) {
+  const midX = (sx + ex) / 2;
+  const p0 = { x: sx, y: sy };
+  const p1 = { x: midX, y: sy };
+  const p2 = { x: midX, y: ey };
+  const p3 = { x: ex, y: ey };
+
+  // Visszafelé haladva megkeressük a célkör peremén kívüli első pontot,
+  // így a nyílhegy csúcsa nem bújik a kör alá, és a görbe érintőjét követi.
+  let endPt = p3;
+  for (let i = 1; i <= 40; i += 1) {
+    const t = 1 - i / 40;
+    const pt = cubicBezierPoint(p0, p1, p2, p3, t);
+    if (Math.hypot(pt.x - ex, pt.y - ey) >= trimRadius) {
+      endPt = pt;
+      break;
+    }
+  }
+
+  return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${endPt.x} ${endPt.y}`;
 }
 
 function renderGraph() {
@@ -382,11 +406,9 @@ function applyTransform() {
         return `M ${sx} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${ex} ${t.y}`;
       }
 
-      const strokeBoost = selectedId && (d.source === selectedId || d.target === selectedId) ? 1.5 : 0;
-      const clearance = NODE_RADIUS + ARROW_CLEARANCE + strokeBoost;
-      const endPt = getArrowEndPoint(midX, t.y, ex, t.y, clearance);
-
-      return `M ${sx} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${endPt.x} ${endPt.y}`;
+      const strokeBoost = selectedId && (d.source === selectedId || d.target === selectedId) ? 2 : 0;
+      const trimRadius = NODE_RADIUS + ARROW_CLEARANCE + strokeBoost;
+      return getTrimmedEdgePath(sx, s.y, ex, t.y, trimRadius);
     });
 
   nodesLayer.selectAll("g.node")
