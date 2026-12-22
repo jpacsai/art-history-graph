@@ -490,6 +490,21 @@ body {
   stroke-width: 2;
 }
 
+.edge-arrow {
+  fill: var(--master);
+  opacity: 0.72;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.edge-arrow.is-highlighted {
+  opacity: 1;
+}
+
+.edge-arrow.is-dimmed {
+  opacity: 0.22;
+}
+
 .node.is-hungarian circle {
   fill: #fff3ee;
   stroke: var(--accent);
