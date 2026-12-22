@@ -1,0 +1,206 @@
+const moreMenuBtn = document.getElementById("moreMenuBtn");
+const moreMenuPopover = document.getElementById("moreMenuPopover");
+const canvasWrap = document.querySelector(".canvas-wrap");
+
+function closeMoreMenu() {
+  if (!moreMenuPopover || !moreMenuBtn) return;
+  moreMenuPopover.hidden = true;
+  moreMenuBtn.setAttribute("aria-expanded", "false");
+}
+
+function handleSortClick(field) {
+  if (sortBy === field) {
+    sortDir = sortDir === "asc" ? "desc" : "asc";
+  } else {
+    sortBy = field;
+    sortDir = "asc";
+  }
+  renderArtistList();
+}
+
+function touchDistance(t1, t2) {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+function initEvents() {
+  moreMenuBtn?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (!moreMenuPopover) return;
+    const willOpen = moreMenuPopover.hidden;
+    moreMenuPopover.hidden = !willOpen;
+    moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  document.addEventListener("click", (event) => {
+    if (searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
+      closeSearchDropdown();
+    }
+    if (!moreMenuPopover || moreMenuPopover.hidden) return;
+    if (event.target.closest(".more-actions")) return;
+    closeMoreMenu();
+  });
+
+  document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
+  document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
+
+  document.getElementById("zoomOutBtn")?.addEventListener("click", () => setZoomScale(zoomScale / 1.2));
+  document.getElementById("zoomInBtn")?.addEventListener("click", () => setZoomScale(zoomScale * 1.2));
+
+  document.getElementById("sortYearBtn")?.addEventListener("click", () => handleSortClick("year"));
+  document.getElementById("sortNameBtn")?.addEventListener("click", () => handleSortClick("name"));
+
+  document.getElementById("artistListContainer")?.addEventListener("click", (event) => {
+    const btn = event.target.closest(".locate-btn[data-locate-id]");
+    if (!btn) return;
+    const targetId = btn.getAttribute("data-locate-id");
+    if (!targetId) return;
+
+    selectedId = targetId;
+    setView("canvas");
+    requestAnimationFrame(() => {
+      focusNode(targetId, { center: true });
+    });
+  });
+
+  document.getElementById("detailPanel")?.addEventListener("click", (event) => {
+    if (event.target.closest(".close-panel-btn")) {
+      clearSelection({ clearMatchingSearch: true });
+      return;
+    }
+    const centerBtn = event.target.closest(".center-artist-btn[data-center-id]");
+    if (centerBtn) {
+      const targetId = centerBtn.getAttribute("data-center-id");
+      if (targetId) focusNode(targetId, { center: true });
+      return;
+    }
+    const btn = event.target.closest(".rel-link[data-artist-id]");
+    if (!btn) return;
+    const targetId = btn.getAttribute("data-artist-id");
+    if (targetId) focusNode(targetId, { center: true });
+  });
+
+  svg.on("click", () => {
+    if (suppressNextCanvasClick) {
+      suppressNextCanvasClick = false;
+      return;
+    }
+    clearSelection({ clearMatchingSearch: true });
+  });
+
+  canvasWrap?.addEventListener("mousedown", (event) => {
+    if (event.button !== 0 || currentView !== "canvas") return;
+    if (event.target.closest("g.node, button, a, input, .timeline-sticky-header")) return;
+
+    isMousePanning = true;
+    hasMousePanned = false;
+    panStartX = event.clientX;
+    panStartY = event.clientY;
+    panStartScrollLeft = canvasWrap.scrollLeft;
+    panStartScrollTop = canvasWrap.scrollTop;
+  });
+
+  window.addEventListener("mousemove", (event) => {
+    if (!isMousePanning || !canvasWrap) return;
+
+    const dx = event.clientX - panStartX;
+    const dy = event.clientY - panStartY;
+
+    if (!hasMousePanned && Math.hypot(dx, dy) >= PAN_THRESHOLD_PX) {
+      hasMousePanned = true;
+      canvasWrap.classList.add("is-grabbing");
+      closeSearchDropdown();
+    }
+
+    if (hasMousePanned) {
+      canvasWrap.scrollLeft = panStartScrollLeft - dx;
+      canvasWrap.scrollTop = panStartScrollTop - dy;
+      syncHeaderHorizontalScroll();
+    }
+  });
+
+  window.addEventListener("mouseup", stopMousePan);
+  window.addEventListener("blur", stopMousePan);
+
+  canvasWrap?.addEventListener("scroll", () => {
+    syncHeaderHorizontalScroll();
+    scheduleEmptyViewportCheck();
+  }, { passive: true });
+
+  canvasWrap?.addEventListener("wheel", (event) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    const factor = event.deltaY < 0 ? 1.15 : 0.87;
+    setZoomScale(zoomScale * factor, event.clientX);
+  }, { passive: false });
+
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+  let pinchAnchorX = null;
+
+  canvasWrap?.addEventListener("touchstart", (event) => {
+    if (event.touches.length === 2 && currentView === "canvas") {
+      pinchStartDist = touchDistance(event.touches[0], event.touches[1]);
+      pinchStartScale = zoomScale;
+      pinchAnchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+    }
+  }, { passive: true });
+
+  canvasWrap?.addEventListener("touchmove", (event) => {
+    if (event.touches.length === 2 && pinchStartDist > 0 && currentView === "canvas") {
+      event.preventDefault();
+      const dist = touchDistance(event.touches[0], event.touches[1]);
+      const anchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+      setZoomScale(pinchStartScale * (dist / pinchStartDist), anchorX || pinchAnchorX);
+    }
+  }, { passive: false });
+
+  canvasWrap?.addEventListener("touchend", (event) => {
+    if (event.touches.length < 2) {
+      pinchStartDist = 0;
+      pinchAnchorX = null;
+    }
+  }, { passive: true });
+
+  window.addEventListener("resize", () => {
+    if (graphData.nodes.length && currentView === "canvas") {
+      applyTransform();
+      scheduleEmptyViewportCheck();
+    }
+  }, { passive: true });
+
+  document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
+    zoomScale = 1;
+    applyTransform();
+    canvasWrap?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
+    closeMoreMenu();
+    downloadFile("artists.json", JSON.stringify(graphData, null, 2), "application/json");
+  });
+
+  document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
+    closeMoreMenu();
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(svg.node());
+    downloadFile("art_history_graph.svg", source, "image/svg+xml;charset=utf-8");
+  });
+
+  document.getElementById("printBtn")?.addEventListener("click", () => {
+    closeMoreMenu();
+    window.print();
+  });
+}
+
+initEvents();
+initSearchEvents();
+
+loadVersion()
+  .then((version) => loadGraphData(version))
+  .then((data) => {
+    graphData = data;
+    renderGraph();
+    if (currentView === "list") {
+      renderArtistList();
+    }
+  });
