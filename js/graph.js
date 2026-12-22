@@ -59,10 +59,6 @@ function getLocatedId() {
   return typeof locatedId === "undefined" ? null : locatedId;
 }
 
-function getHasMousePanned() {
-  return typeof hasMousePanned === "boolean" ? hasMousePanned : false;
-}
-
 function getSvg() {
   if (typeof svg !== "undefined" && isD3Selection(svg)) {
     return svg;
@@ -109,14 +105,16 @@ function getNodeRadius() {
 }
 
 function resolveLayer(currentSvg, globalLayer, className) {
+  let layer;
   if (isD3Selection(globalLayer) && !globalLayer.empty()) {
-    return globalLayer;
+    layer = globalLayer;
+  } else if (globalLayer && globalLayer.nodeType === 1) {
+    layer = d3.select(globalLayer);
+  } else {
+    const existing = currentSvg.select(`g.${className}`);
+    layer = existing.empty() ? currentSvg.append("g").attr("class", className) : existing;
   }
-  if (globalLayer && globalLayer.nodeType === 1) {
-    return d3.select(globalLayer);
-  }
-  const existing = currentSvg.select(`g.${className}`);
-  return existing.empty() ? currentSvg.append("g").attr("class", className) : existing;
+  return layer;
 }
 
 function ensureGraphLayers() {
@@ -129,6 +127,11 @@ function ensureGraphLayers() {
   const eras = resolveLayer(currentSvg, typeof erasLayer !== "undefined" ? erasLayer : null, "eras-layer");
   const edges = resolveLayer(currentSvg, typeof edgesLayer !== "undefined" ? edgesLayer : null, "edges-layer");
   const nodes = resolveLayer(currentSvg, typeof nodesLayer !== "undefined" ? nodesLayer : null, "nodes-layer");
+
+  // Rétegsorrend biztosítása: eras -> edges -> nodes (a nodes legyen legfelül a kattintáshoz)
+  eras.raise();
+  edges.raise();
+  nodes.raise();
 
   return {
     svg: currentSvg,
@@ -145,16 +148,16 @@ function stopMousePan() {
   try {
     isMousePanning = false;
   } catch (_) {}
-  if (getHasMousePanned()) {
-    try {
+  try {
+    if (hasMousePanned) {
       suppressNextCanvasClick = true;
-    } catch (_) {}
-    requestAnimationFrame(() => {
-      try {
-        hasMousePanned = false;
-      } catch (_) {}
-    });
-  }
+      requestAnimationFrame(() => {
+        try {
+          hasMousePanned = false;
+        } catch (_) {}
+      });
+    }
+  } catch (_) {}
 }
 
 function updateZoomButtons() {
@@ -475,7 +478,6 @@ function renderArrows(edges = []) {
     .attr("class", "edge-arrow")
     .merge(arrowSel)
     .attr("points", (d) => {
-      // Vízszintes érintőjű Bézier-görbe befutási iránya: jobbról vagy balról a célkör szélére
       const dir = d.x2 >= d.x1 ? 1 : -1;
       const r = getNodeRadius() + 2;
       const tipX = d.x2 - dir * r;
@@ -530,6 +532,23 @@ function applyTransform() {
   updateZoomButtons();
 }
 
+function triggerNodeSelection(nodeData) {
+  if (!nodeData || !nodeData.id) return;
+  try {
+    suppressNextCanvasClick = true;
+  } catch (_) {}
+
+  if (typeof selectArtist === "function") {
+    selectArtist(nodeData.id);
+  } else {
+    try {
+      selectedId = nodeData.id;
+    } catch (_) {}
+    updateHighlightState();
+    if (typeof renderDetailPanel === "function") renderDetailPanel();
+  }
+}
+
 function renderGraph() {
   const { svg: currentSvg, edgesLayer: edgesLayerEl, nodesLayer: nodesLayerEl } = ensureGraphLayers();
   if (!currentSvg || !edgesLayerEl || !nodesLayerEl) return;
@@ -566,13 +585,15 @@ function renderGraph() {
   const nodeEnter = nodeSelection
     .enter()
     .append("g")
-    .attr("class", "node");
+    .attr("class", "node")
+    .style("cursor", "pointer");
 
   nodeEnter
     .append("rect")
     .attr("class", "node-hit-area")
     .attr("fill", "transparent")
-    .attr("stroke", "none");
+    .attr("stroke", "none")
+    .style("pointer-events", "all");
 
   nodeEnter
     .append("circle")
@@ -592,16 +613,15 @@ function renderGraph() {
     .classed("is-hungarian", (d) => Boolean(d.hungarian))
     .classed("is-selected", (d) => d.id === selId)
     .classed("is-located", (d) => d.id === locId)
-    .on("click", (event, d) => {
-      event.stopPropagation();
-      if (typeof selectArtist === "function") {
-        selectArtist(d.id);
-      } else {
-        try {
-          selectedId = d.id;
-        } catch (_) {}
-        updateHighlightState();
-        if (typeof renderDetailPanel === "function") renderDetailPanel();
+    .each(function (d) {
+      this.__nodeData = d;
+      if (!this.__clickBound) {
+        this.__clickBound = true;
+        this.addEventListener("click", (event) => {
+          event.stopPropagation();
+          event.stopImmediatePropagation();
+          triggerNodeSelection(this.__nodeData);
+        });
       }
     });
 
