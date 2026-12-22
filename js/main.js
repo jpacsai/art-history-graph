@@ -9,7 +9,12 @@ function closeMoreMenu() {
 }
 
 function handleOutsideInteraction(event) {
-  if (typeof searchDropdown !== "undefined" && searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
+  if (
+    typeof searchDropdown !== "undefined" &&
+    searchDropdown &&
+    !searchDropdown.hidden &&
+    !event.target.closest(".search-wrap")
+  ) {
     if (typeof closeSearchDropdown === "function") closeSearchDropdown();
   }
   if (!moreMenuPopover || moreMenuPopover.hidden) return;
@@ -29,6 +34,44 @@ function handleSortClick(field) {
 
 function touchDistance(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+function getCurrentZoom() {
+  if (typeof window.__graphZoomScale === "number" && window.__graphZoomScale > 0) {
+    return window.__graphZoomScale;
+  }
+  if (typeof zoomScale === "number" && zoomScale > 0) {
+    return zoomScale;
+  }
+  return 1;
+}
+
+function invokeSetZoom(nextScale, anchorClientX = null) {
+  if (typeof window.setZoomScale === "function") {
+    return window.setZoomScale(nextScale, anchorClientX);
+  }
+  if (typeof setZoomScale === "function") {
+    return setZoomScale(nextScale, anchorClientX);
+  }
+  try {
+    zoomScale = nextScale;
+  } catch (_) {}
+  window.__graphZoomScale = nextScale;
+  if (typeof applyTransform === "function") applyTransform();
+  return nextScale;
+}
+
+function invokeResetZoom() {
+  if (typeof window.resetZoomScale === "function") {
+    window.resetZoomScale();
+    return;
+  }
+  if (typeof resetZoomScale === "function") {
+    resetZoomScale();
+    return;
+  }
+  invokeSetZoom(1);
+  canvasWrap?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
 }
 
 function forcePanelClosed() {
@@ -121,8 +164,12 @@ function initEvents() {
   document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
   document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
 
-  document.getElementById("zoomOutBtn")?.addEventListener("click", () => setZoomScale(zoomScale / 1.2));
-  document.getElementById("zoomInBtn")?.addEventListener("click", () => setZoomScale(zoomScale * 1.2));
+  document.getElementById("zoomOutBtn")?.addEventListener("click", () => {
+    invokeSetZoom(getCurrentZoom() / 1.2);
+  });
+  document.getElementById("zoomInBtn")?.addEventListener("click", () => {
+    invokeSetZoom(getCurrentZoom() * 1.2);
+  });
 
   document.getElementById("sortYearBtn")?.addEventListener("click", () => handleSortClick("year"));
   document.getElementById("sortNameBtn")?.addEventListener("click", () => handleSortClick("name"));
@@ -133,7 +180,9 @@ function initEvents() {
     const targetId = btn.getAttribute("data-locate-id");
     if (!targetId) return;
 
-    selectedId = targetId;
+    try {
+      selectedId = targetId;
+    } catch (_) {}
     setView("canvas");
     requestAnimationFrame(() => {
       if (typeof focusNode === "function") focusNode(targetId, { center: true });
@@ -231,7 +280,7 @@ function initEvents() {
     if (!(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
     const factor = event.deltaY < 0 ? 1.15 : 0.87;
-    if (typeof setZoomScale === "function") setZoomScale(zoomScale * factor, event.clientX);
+    invokeSetZoom(getCurrentZoom() * factor, event.clientX);
   }, { passive: false });
 
   let pinchStartDist = 0;
@@ -241,7 +290,7 @@ function initEvents() {
   canvasWrap?.addEventListener("touchstart", (event) => {
     if (event.touches.length === 2 && currentView === "canvas") {
       pinchStartDist = touchDistance(event.touches[0], event.touches[1]);
-      pinchStartScale = zoomScale;
+      pinchStartScale = getCurrentZoom();
       pinchAnchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
     }
   }, { passive: true });
@@ -251,9 +300,7 @@ function initEvents() {
       event.preventDefault();
       const dist = touchDistance(event.touches[0], event.touches[1]);
       const anchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
-      if (typeof setZoomScale === "function") {
-        setZoomScale(pinchStartScale * (dist / pinchStartDist), anchorX || pinchAnchorX);
-      }
+      invokeSetZoom(pinchStartScale * (dist / pinchStartDist), anchorX || pinchAnchorX);
     }
   }, { passive: false });
 
@@ -272,9 +319,7 @@ function initEvents() {
   }, { passive: true });
 
   document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
-    zoomScale = 1;
-    if (typeof applyTransform === "function") applyTransform();
-    canvasWrap?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+    invokeResetZoom();
   });
 
   document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
@@ -376,18 +421,18 @@ function initEvents() {
       canvasWrap.scrollLeft = 0;
       canvasWrap.scrollTop = 0;
     }
-    if (currentView === "canvas" && graphData?.nodes?.length && zoomScale !== 1) {
-      savedZoomScale = zoomScale;
-      zoomScale = 1;
-      if (typeof applyTransform === "function") applyTransform();
+    const currentZoom = getCurrentZoom();
+    if (currentView === "canvas" && graphData?.nodes?.length && currentZoom !== 1) {
+      savedZoomScale = currentZoom;
+      invokeSetZoom(1);
     }
   });
 
   window.addEventListener("afterprint", () => {
     if (savedZoomScale !== null) {
-      zoomScale = savedZoomScale;
+      const restore = savedZoomScale;
       savedZoomScale = null;
-      if (typeof applyTransform === "function") applyTransform();
+      invokeSetZoom(restore);
     }
     if (canvasWrap) {
       canvasWrap.scrollLeft = savedScrollLeft;
