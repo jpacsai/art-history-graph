@@ -200,7 +200,6 @@ function initEvents() {
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.style.backgroundColor = bgColor;
 
-    // 1. Vonalak (path) közvetlen inline stílusokkal
     clone.querySelectorAll("path.edge").forEach((el) => {
       el.setAttribute("fill", "none");
       if (el.classList.contains("edge-master")) {
@@ -219,7 +218,6 @@ function initEvents() {
       );
     });
 
-    // 2. Nyílhegyek (polygon)
     clone.querySelectorAll("polygon.edge-arrow").forEach((el) => {
       el.setAttribute("fill", masterColor);
       el.setAttribute("stroke", masterColor);
@@ -231,7 +229,6 @@ function initEvents() {
       );
     });
 
-    // 3. Csomópontok (körök és nevek)
     clone.querySelectorAll("g.node").forEach((g) => {
       const isHu = g.classList.contains("is-hungarian");
       const isSel = g.classList.contains("is-selected");
@@ -265,6 +262,37 @@ function initEvents() {
   document.getElementById("printBtn")?.addEventListener("click", () => {
     closeMoreMenu();
     window.print();
+  });
+
+  let savedScrollLeft = 0;
+  let savedScrollTop = 0;
+  let savedZoomScale = null;
+
+  window.addEventListener("beforeprint", () => {
+    if (canvasWrap) {
+      savedScrollLeft = canvasWrap.scrollLeft;
+      savedScrollTop = canvasWrap.scrollTop;
+      canvasWrap.scrollLeft = 0;
+      canvasWrap.scrollTop = 0;
+    }
+    if (currentView === "canvas" && graphData.nodes.length && zoomScale !== 1) {
+      savedZoomScale = zoomScale;
+      zoomScale = 1;
+      applyTransform();
+    }
+  });
+
+  window.addEventListener("afterprint", () => {
+    if (savedZoomScale !== null) {
+      zoomScale = savedZoomScale;
+      savedZoomScale = null;
+      applyTransform();
+    }
+    if (canvasWrap) {
+      canvasWrap.scrollLeft = savedScrollLeft;
+      canvasWrap.scrollTop = savedScrollTop;
+      syncHeaderHorizontalScroll();
+    }
   });
 }
 
