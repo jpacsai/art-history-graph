@@ -1,5 +1,18 @@
 const LABEL_GAP = 13;
 const HIT_AREA_HEIGHT = 26;
+const HEADER_HEIGHT = 58;
+const ROW_HEIGHT = 46;
+const MIN_VERTICAL_GAP = 34;
+const TOP_OFFSET = 96;
+
+const ERA_BANDS = [
+  { label: "Középkor / Kora reneszánsz", start: 1250, end: 1490, color: "rgba(180, 155, 120, 0.10)" },
+  { label: "Reneszánsz / Manierizmus", start: 1490, end: 1600, color: "rgba(140, 110, 75, 0.10)" },
+  { label: "Barokk / Rokokó", start: 1600, end: 1780, color: "rgba(120, 135, 165, 0.10)" },
+  { label: "Klasszicizmus / Romantika", start: 1780, end: 1855, color: "rgba(110, 145, 130, 0.10)" },
+  { label: "Realizmus / Impresszionizmus", start: 1855, end: 1905, color: "rgba(75, 125, 175, 0.10)" },
+  { label: "Modern / Kortárs", start: 1905, end: 2050, color: "rgba(165, 95, 85, 0.10)" }
+];
 
 let fallbackBaseHeight = 1400;
 
@@ -8,7 +21,7 @@ function isD3Selection(value) {
 }
 
 function getBaseWidth() {
-  return typeof baseWidth === "number" && baseWidth > 0 ? baseWidth : 3200;
+  return typeof baseWidth === "number" && baseWidth > 0 ? baseWidth : 3400;
 }
 
 function getBaseHeight() {
@@ -27,7 +40,7 @@ function setBaseHeight(nextHeight) {
   try {
     baseHeight = value;
   } catch (_) {
-    // Ha külső const/read-only, a fallbackBaseHeight marad az irányadó
+    // Külső read-only deklaráció esetén a fallbackBaseHeight az irányadó
   }
 }
 
@@ -72,7 +85,7 @@ function getXScale(nodes = []) {
   const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
   const minYear = years.length ? Math.min(...years) : 1300;
   const maxYear = years.length ? Math.max(...years) : 2050;
-  return d3.scaleLinear().domain([minYear - 20, maxYear + 30]).range([120, getBaseWidth() - 220]);
+  return d3.scaleLinear().domain([minYear - 25, maxYear + 35]).range([140, getBaseWidth() - 260]);
 }
 
 function getNodeRadius() {
@@ -177,12 +190,17 @@ function updateHighlightState() {
     .classed("is-dimmed", (d) => Boolean(activeId) && d.source.id !== activeId && d.target.id !== activeId);
 }
 
+function estimateLabelWidth(node) {
+  const label = `${node.name || ""} (${node.born || ""})`;
+  return Math.max(130, label.length * 7.2 + 32);
+}
+
 function buildNodeHitBox(d, textNode) {
   const radius = getNodeRadius();
   const textWidth =
     textNode && typeof textNode.getComputedTextLength === "function"
       ? textNode.getComputedTextLength()
-      : Math.max(90, (d._labelWidth || 140) - 24);
+      : Math.max(90, (d._labelWidth || 150) - 24);
 
   const x = -(radius + 4);
   const width = Math.max(radius * 2 + 18, LABEL_GAP + textWidth + 10);
@@ -217,31 +235,46 @@ function computeLayout(nodes = []) {
   const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
   const minYear = years.length ? Math.min(...years) : 1300;
   const maxYear = years.length ? Math.max(...years) : 2050;
-  scaleX.domain([minYear - 20, maxYear + 30]).range([120, width - 220]);
+  scaleX.domain([minYear - 25, maxYear + 35]).range([140, width - 260]);
 
-  const rowHeight = 36;
-  const topOffset = 90;
-  const columnCounts = new Map();
+  const sorted = [...nodes].sort((a, b) => {
+    const byYear = (Number(a.born) || 0) - (Number(b.born) || 0);
+    if (byYear !== 0) return byYear;
+    return String(a.name || "").localeCompare(String(b.name || ""), "hu");
+  });
 
-  const positioned = nodes.map((node, index) => {
+  // Sávonként nyilvántartjuk az utolsó címke jobb szélét, hogy a szomszédos nevek ne takarják egymást
+  const laneEndX = [];
+  const positioned = [];
+
+  sorted.forEach((node) => {
     const born = Number(node.born) || minYear;
-    const bucket = Math.floor((born - minYear) / 25);
-    const row = columnCounts.get(bucket) || 0;
-    columnCounts.set(bucket, row + 1);
-
     const x = scaleX(born);
-    const y = topOffset + (row + (index % 2) * 0.25) * rowHeight;
+    const labelWidth = estimateLabelWidth(node);
+    const startX = x - getNodeRadius() - 8;
+    const endX = x + LABEL_GAP + labelWidth + 24;
 
-    return {
+    let laneIndex = laneEndX.findIndex((prevEnd) => prevEnd <= startX);
+    if (laneIndex === -1) {
+      laneIndex = laneEndX.length;
+      laneEndX.push(endX);
+    } else {
+      laneEndX[laneIndex] = endX;
+    }
+
+    const y = TOP_OFFSET + laneIndex * Math.max(ROW_HEIGHT, MIN_VERTICAL_GAP);
+
+    positioned.push({
       ...node,
       x,
       y,
-      _labelWidth: Math.max(120, String(node.name || "").length * 8 + 48)
-    };
+      _lane: laneIndex,
+      _labelWidth: labelWidth
+    });
   });
 
-  const maxY = positioned.reduce((acc, n) => Math.max(acc, n.y), topOffset);
-  setBaseHeight(maxY + 120);
+  const maxY = positioned.reduce((acc, n) => Math.max(acc, n.y), TOP_OFFSET);
+  setBaseHeight(maxY + 140);
   return positioned;
 }
 
@@ -274,19 +307,129 @@ function buildRenderEdges(edges = [], byId = new Map()) {
     .filter(Boolean);
 }
 
+function renderHeaderAxis(nodes = []) {
+  const { headerSvg: currentHeader } = ensureGraphLayers();
+  if (!isD3Selection(currentHeader) || currentHeader.empty()) return;
+
+  const scaleX = getXScale(nodes);
+  const width = getBaseWidth();
+  const [domainStart, domainEnd] = scaleX.domain();
+  const startTick = Math.floor(domainStart / 50) * 50;
+  const endTick = Math.ceil(domainEnd / 50) * 50;
+
+  const ticks = [];
+  for (let yr = startTick; yr <= endTick; yr += 50) {
+    ticks.push(yr);
+  }
+
+  const bands = ERA_BANDS
+    .map((band) => {
+      const x1 = Math.max(0, scaleX(Math.max(band.start, domainStart)));
+      const x2 = Math.min(width, scaleX(Math.min(band.end, domainEnd)));
+      return { ...band, x1, width: Math.max(0, x2 - x1) };
+    })
+    .filter((b) => b.width > 2);
+
+  const bandLayer = currentHeader.select("g.header-bands").empty()
+    ? currentHeader.append("g").attr("class", "header-bands")
+    : currentHeader.select("g.header-bands");
+
+  const tickLayer = currentHeader.select("g.header-ticks").empty()
+    ? currentHeader.append("g").attr("class", "header-ticks")
+    : currentHeader.select("g.header-ticks");
+
+  const bandSel = bandLayer.selectAll("rect.era-band").data(bands, (d) => d.label);
+  bandSel.exit().remove();
+  bandSel
+    .enter()
+    .append("rect")
+    .attr("class", "era-band")
+    .attr("y", 0)
+    .attr("height", 26)
+    .merge(bandSel)
+    .attr("x", (d) => d.x1)
+    .attr("width", (d) => d.width)
+    .attr("fill", (d) => d.color);
+
+  const bandLabels = bandLayer.selectAll("text.era-label").data(bands, (d) => d.label);
+  bandLabels.exit().remove();
+  bandLabels
+    .enter()
+    .append("text")
+    .attr("class", "era-label")
+    .attr("y", 17)
+    .attr("font-size", "11")
+    .attr("font-weight", "600")
+    .attr("fill", "#57534e")
+    .merge(bandLabels)
+    .attr("x", (d) => d.x1 + 8)
+    .text((d) => (d.width > 95 ? d.label : ""));
+
+  const tickLines = tickLayer.selectAll("line.header-tick").data(ticks, (d) => d);
+  tickLines.exit().remove();
+  tickLines
+    .enter()
+    .append("line")
+    .attr("class", "header-tick")
+    .attr("y1", 26)
+    .attr("y2", HEADER_HEIGHT)
+    .attr("stroke", "#d6d3d1")
+    .attr("stroke-width", 1)
+    .merge(tickLines)
+    .attr("x1", (d) => scaleX(d))
+    .attr("x2", (d) => scaleX(d));
+
+  const tickLabels = tickLayer.selectAll("text.header-year").data(ticks, (d) => d);
+  tickLabels.exit().remove();
+  tickLabels
+    .enter()
+    .append("text")
+    .attr("class", "header-year")
+    .attr("y", 46)
+    .attr("font-size", "11.5")
+    .attr("font-weight", "500")
+    .attr("fill", "#292524")
+    .merge(tickLabels)
+    .attr("x", (d) => scaleX(d) + 4)
+    .text((d) => String(d));
+}
+
 function renderErasAndGrid(nodes = []) {
   const { svg: currentSvg, erasLayer: eras } = ensureGraphLayers();
   if (!currentSvg || !eras) return;
 
   const scaleX = getXScale(nodes);
   const height = getBaseHeight();
-  const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
-  const minYear = years.length ? Math.floor(Math.min(...years) / 50) * 50 : 1300;
-  const maxYear = years.length ? Math.ceil(Math.max(...years) / 50) * 50 : 2050;
+  const width = getBaseWidth();
+  const [domainStart, domainEnd] = scaleX.domain();
+  const startTick = Math.floor(domainStart / 50) * 50;
+  const endTick = Math.ceil(domainEnd / 50) * 50;
+
   const ticks = [];
-  for (let yr = minYear; yr <= maxYear; yr += 50) {
+  for (let yr = startTick; yr <= endTick; yr += 50) {
     ticks.push(yr);
   }
+
+  const bands = ERA_BANDS
+    .map((band) => {
+      const x1 = Math.max(0, scaleX(Math.max(band.start, domainStart)));
+      const x2 = Math.min(width, scaleX(Math.min(band.end, domainEnd)));
+      return { ...band, x1, width: Math.max(0, x2 - x1) };
+    })
+    .filter((b) => b.width > 2);
+
+  const bgBands = eras.selectAll("rect.canvas-era-band").data(bands, (d) => d.label);
+  bgBands.exit().remove();
+  bgBands
+    .enter()
+    .append("rect")
+    .attr("class", "canvas-era-band")
+    .attr("y", 0)
+    .merge(bgBands)
+    .attr("x", (d) => d.x1)
+    .attr("width", (d) => d.width)
+    .attr("height", height)
+    .attr("fill", (d) => d.color);
 
   const lines = eras.selectAll("line.grid-year").data(ticks, (d) => d);
   lines.exit().remove();
@@ -294,13 +437,15 @@ function renderErasAndGrid(nodes = []) {
     .enter()
     .append("line")
     .attr("class", "grid-year")
-    .attr("stroke", "#e8e4dc")
+    .attr("stroke", "#e7e5e4")
     .attr("stroke-width", 1)
     .merge(lines)
     .attr("x1", (d) => scaleX(d))
     .attr("x2", (d) => scaleX(d))
     .attr("y1", 0)
     .attr("y2", height);
+
+  renderHeaderAxis(nodes);
 }
 
 function renderArrows(edges = []) {
@@ -339,6 +484,7 @@ function applyTransform() {
   const { svg: currentSvg, headerSvg: currentHeader, nodesLayer: nodes } = ensureGraphLayers();
   if (!currentSvg) return;
 
+  const nodesData = getGraphData().nodes || [];
   const width = getBaseWidth();
   const height = getBaseHeight();
   const scale = getZoomScale();
@@ -353,16 +499,18 @@ function applyTransform() {
   if (isD3Selection(currentHeader) && !currentHeader.empty()) {
     currentHeader
       .attr("width", scaledWidth)
-      .attr("height", 58)
-      .attr("viewBox", `0 0 ${width} 58`);
+      .attr("height", HEADER_HEIGHT)
+      .attr("viewBox", `0 0 ${width} ${HEADER_HEIGHT}`);
   }
+
+  renderHeaderAxis(nodesData);
 
   if (typeof renderStickyHeader === "function") {
     renderStickyHeader();
   }
 
   if (nodes) {
-    const scaleX = getXScale(getGraphData().nodes || []);
+    const scaleX = getXScale(nodesData);
     nodes
       .selectAll("g.node")
       .attr("transform", (d) => `translate(${scaleX(d.born)}, ${d.y})`);
