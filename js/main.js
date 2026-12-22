@@ -8,6 +8,15 @@ function closeMoreMenu() {
   moreMenuBtn.setAttribute("aria-expanded", "false");
 }
 
+function handleOutsideInteraction(event) {
+  if (searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
+    closeSearchDropdown();
+  }
+  if (!moreMenuPopover || moreMenuPopover.hidden) return;
+  if (event.target.closest(".more-actions")) return;
+  closeMoreMenu();
+}
+
 function handleSortClick(field) {
   if (sortBy === field) {
     sortDir = sortDir === "asc" ? "desc" : "asc";
@@ -31,14 +40,9 @@ function initEvents() {
     moreMenuBtn.setAttribute("aria-expanded", String(willOpen));
   });
 
-  document.addEventListener("click", (event) => {
-    if (searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
-      closeSearchDropdown();
-    }
-    if (!moreMenuPopover || moreMenuPopover.hidden) return;
-    if (event.target.closest(".more-actions")) return;
-    closeMoreMenu();
-  });
+  document.addEventListener("click", handleOutsideInteraction);
+  document.addEventListener("pointerdown", handleOutsideInteraction, { passive: true });
+  document.addEventListener("touchstart", handleOutsideInteraction, { passive: true });
 
   document.getElementById("viewCanvasBtn")?.addEventListener("click", () => setView("canvas"));
   document.getElementById("viewListBtn")?.addEventListener("click", () => setView("list"));
