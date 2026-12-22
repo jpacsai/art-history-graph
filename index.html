@@ -1,9 +1,109 @@
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Művészettörténeti Kapcsolati Háló</title>
+  <link id="mainStylesheet" rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script defer src="./js/config.js"></script>
+  <script defer src="./js/state.js"></script>
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/graph.js"></script>
+  <script defer src="./js/views.js"></script>
+  <script defer src="./js/search.js"></script>
+  <script defer src="./js/main.js"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-title">
+      <h1>Művészettörténeti Kapcsolati Háló</h1>
+      <span id="versionPill" class="version-pill">vdev</span>
+      <span id="metaCount" class="meta-pill">0 művész · 0 kapcsolat</span>
+      <span id="sourceStatus" class="source-pill">Forrás: betöltés…</span>
+    </div>
 
-<script defer src="./js/config.js"></script>
-<script defer src="./js/state.js"></script>
-<script defer src="./js/data.js"></script>
-<script defer src="./js/graph.js"></script>
-<script defer src="./js/views.js"></script>
-<script defer src="./js/search.js"></script>
-<script defer src="./js/main.js"></script>
+    <div class="toolbar-controls">
+      <div class="view-toggle" role="group" aria-label="Nézetváltó">
+        <button id="viewCanvasBtn" type="button" class="is-active" aria-pressed="true">Hálózat</button>
+        <button id="viewListBtn" type="button" aria-pressed="false">Lista</button>
+      </div>
+
+      <div class="zoom-group" role="group" aria-label="Nagyítás">
+        <button id="zoomOutBtn" type="button" aria-label="Kicsinyítés">−</button>
+        <button id="zoomInBtn" type="button" aria-label="Nagyítás">+</button>
+        <button id="resetZoomBtn" type="button">Alap</button>
+      </div>
+
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Keresés művészre vagy irányzatra…"
+          autocomplete="off"
+          aria-expanded="false"
+        />
+        <button id="clearSearchBtn" type="button" class="clear-search-btn is-empty" aria-label="Keresés törlése">×</button>
+        <ul id="searchDropdown" class="search-dropdown" role="listbox" hidden></ul>
+      </div>
+
+      <div class="more-actions">
+        <button id="moreMenuBtn" type="button" aria-expanded="false">Több</button>
+        <div id="moreMenuPopover" class="more-popover" hidden>
+          <button id="exportJsonBtn" type="button">JSON export</button>
+          <button id="exportSvgBtn" type="button">SVG export</button>
+          <button id="printBtn" type="button">Nyomtatás</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace" data-view="canvas">
+    <section class="canvas-wrap">
+      <div class="timeline-sticky-header">
+        <svg id="headerSvg">
+          <g id="stickyEras"></g>
+          <g id="stickyYears"></g>
+        </svg>
+      </div>
+
+      <svg id="graphSvg">
+        <defs>
+          <marker id="arrow-master" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2f5d8a"></path>
+          </marker>
+        </defs>
+        <g id="eraBandsLayer"></g>
+        <g id="gridLayer"></g>
+        <g id="edgesLayer"></g>
+        <g id="nodesLayer"></g>
+      </svg>
+    </section>
+
+    <aside id="detailPanel" class="detail-panel"></aside>
+
+    <section id="listView" class="list-view" hidden>
+      <div class="list-toolbar">
+        <div class="list-sort-group">
+          <span class="list-sort-label">Rendezés:</span>
+          <button id="sortYearBtn" type="button" class="sort-btn is-active">Év ↑</button>
+          <button id="sortNameBtn" type="button" class="sort-btn">Név</button>
+        </div>
+        <span id="listCount" class="list-count">0 művész</span>
+      </div>
+      <div id="artistListContainer" class="artist-grid"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="legend">
+      <span><i class="swatch master"></i>Mester–tanítvány (nyíl: mester → tanítvány)</span>
+      <span><i class="swatch friend"></i>Barátság / alkotótárs</span>
+      <span><i class="swatch family"></i>Családi / párkapcsolati</span>
+    </div>
+    <div class="footer-meta">
+      <span class="badge-hu">Magyar</span> művész kiemelés
+    </div>
+  </footer>
+</body>
+</html>
