@@ -115,7 +115,7 @@ function renderArtistList() {
             <div class="artist-row-line1">
               <span class="artist-name">${escapeAttr(artist.name)}</span>
               ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
-              ${metaParts ? `<span class="artist-meta">${escapeAttr(metaParts)}</span>` : ""}
+              ${metaParts ? `<span class="artist-meta">\${escapeAttr(metaParts)}</span>` : ""}
             </div>
             <div class="artist-row-line2">${escapeAttr(line2 || "—")}</div>
             <div class="list-ext-links">
@@ -186,14 +186,14 @@ function renderDetailPanel() {
         ? (e.source === artist.id ? " → tanítványa" : " ← mestere")
         : "";
       if (!other) {
-        return `<li><strong>${label}:</strong> ${escapeAttr(otherId)}${dirText ? `<span class="rel-dir">${dirText}</span>` : ""}</li>`;
+        return `<li><strong>${label}:</strong> ${escapeAttr(otherId)}${dirText ? `<span class="rel-dir">\${dirText}</span>` : ""}</li>`;
       }
       return `
         <li>
           <span class="rel-type">${label}:</span>
           <button type="button" class="rel-link" data-artist-id="${escapeAttr(other.id)}">
             ${escapeAttr(other.name)} (${other.born})
-          </button>${dirText ? `<span class="rel-dir">${dirText}</span>` : ""}
+          </button>${dirText ? `<span class="rel-dir">\${dirText}</span>` : ""}
         </li>`;
     })
     .join("");
@@ -207,10 +207,12 @@ function renderDetailPanel() {
 
   panel.innerHTML = `
     <div class="panel-card">
-      <div class="flex items-center justify-between gap-2">
-        <h2>${escapeAttr(artist.name)}</h2>
-        <div class="panel-header-actions">
+      <div class="panel-card-header">
+        <div class="panel-title-group">
+          <h2>${escapeAttr(artist.name)}</h2>
           ${artist.hungarian ? '<span class="badge-hu">Magyar</span>' : ""}
+        </div>
+        <div class="panel-header-actions">
           <button
             type="button"
             class="icon-action-btn center-artist-btn"
@@ -235,8 +237,8 @@ function renderDetailPanel() {
         </div>
       </div>
       <p class="meta">${artist.born}–${artist.died ?? ""} · ${escapeAttr(artist.movement || "")}</p>
-      ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: ${escapeAttr(artist.pronunciation)}</p>` : ""}
-      ${artist.note ? `<p class="note mt-3">${escapeAttr(artist.note)}</p>` : ""}
+      ${!artist.hungarian && artist.pronunciation ? `<p class="pron">Kiejtés: \${escapeAttr(artist.pronunciation)}</p>` : ""}
+      ${artist.note ? `<p class="note mt-3">\${escapeAttr(artist.note)}</p>` : ""}
       <h3 class="mt-4">Kapcsolatok</h3>
       <ul class="rel-list">${rels || "<li>Nincs rögzített kapcsolat.</li>"}</ul>
       <div class="external-links">
