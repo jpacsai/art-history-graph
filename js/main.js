@@ -185,8 +185,41 @@ function initEvents() {
 
   document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
     closeMoreMenu();
+    const originalSvg = svg.node();
+    if (!originalSvg) return;
+
+    const clone = originalSvg.cloneNode(true);
+    const rootStyle = getComputedStyle(document.documentElement);
+    const masterColor = rootStyle.getPropertyValue("--master").trim() || "#1d4ed8";
+    const friendColor = rootStyle.getPropertyValue("--friend").trim() || "#15803d";
+    const familyColor = rootStyle.getPropertyValue("--family").trim() || "#be185d";
+    const accentColor = rootStyle.getPropertyValue("--accent").trim() || "#8c2d19";
+    const inkColor = rootStyle.getPropertyValue("--ink").trim() || "#1c1917";
+    const bgColor = rootStyle.getPropertyValue("--bg").trim() || "#faf9f6";
+
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+
+    const styleEl = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    styleEl.textContent = `
+      svg { background: ${bgColor}; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .edge { fill: none; stroke-width: 1.6; opacity: 0.65; }
+      .edge-master { stroke: ${masterColor}; stroke-width: 1.8; }
+      .edge-friend { stroke: ${friendColor}; }
+      .edge-family { stroke: ${familyColor}; }
+      .edge.is-highlighted { stroke-width: 3; opacity: 1; }
+      .edge.is-dimmed, .node.is-dimmed { opacity: 0.28; }
+      .node circle { fill: #ffffff; stroke: #44403c; stroke-width: 2; }
+      .node.is-hungarian circle { fill: #fff3ee; stroke: ${accentColor}; stroke-width: 2.6; }
+      .node.is-selected circle { stroke-width: 3.5; }
+      .node-name { font-size: 12px; fill: ${inkColor}; paint-order: stroke; stroke: rgba(250, 249, 246, 0.92); stroke-width: 3px; stroke-linejoin: round; }
+      .edge-arrow { fill: ${masterColor}; stroke: ${masterColor}; stroke-width: 1; stroke-linejoin: round; opacity: 0.92; }
+      .edge-arrow.is-highlighted { opacity: 1; }
+      .edge-arrow.is-dimmed { opacity: 0.25; }
+    `;
+    clone.insertBefore(styleEl, clone.firstChild);
+
     const serializer = new XMLSerializer();
-    const source = serializer.serializeToString(svg.node());
+    const source = serializer.serializeToString(clone);
     downloadFile("art_history_graph.svg", source, "image/svg+xml;charset=utf-8");
   });
 
