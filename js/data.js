@@ -22,7 +22,6 @@ async function loadVersion() {
 }
 
 async function loadGraphData(version) {
-  const statusEl = document.getElementById("sourceStatus");
   try {
     const res = await fetch(`./artists.json?v=${encodeURIComponent(version)}`, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -31,17 +30,9 @@ async function loadGraphData(version) {
       throw new Error("Érvénytelen JSON-séma (hiányzó nodes vagy edges tömb)");
     }
     loadError = null;
-    if (statusEl) {
-      statusEl.textContent = "Forrás: artists.json";
-      statusEl.className = "source-pill ok";
-    }
     return json;
   } catch (err) {
     loadError = err instanceof Error ? err.message : "Ismeretlen betöltési hiba";
-    if (statusEl) {
-      statusEl.textContent = "Forrás: hiba (artists.json nem érhető el)";
-      statusEl.className = "source-pill warn";
-    }
     return { nodes: [], edges: [] };
   }
 }
