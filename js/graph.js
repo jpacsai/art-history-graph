@@ -293,6 +293,9 @@ function computeLayout(nodes = []) {
 
 function buildRenderEdges(edges = [], byId = new Map()) {
   const scaleX = getXScale(Array.from(byId.values()));
+  const radius = getNodeRadius();
+  const arrowLen = 7;
+
   return edges
     .map((edge, idx) => {
       const source = byId.get(edge.source);
@@ -303,18 +306,30 @@ function buildRenderEdges(edges = [], byId = new Map()) {
       const y1 = source.y;
       const x2 = scaleX(target.born);
       const y2 = target.y;
-      const midX = (x1 + x2) / 2;
+
+      const dir = x2 >= x1 ? 1 : -1;
+      const startX = x1 + dir * radius;
+      const endX =
+        edge.type === "master"
+          ? x2 - dir * (radius + arrowLen + 1)
+          : x2 - dir * radius;
+
+      const dx = Math.abs(endX - startX);
+      const offset = Math.max(24, dx * 0.45);
+      const c1x = startX + dir * offset;
+      const c2x = endX - dir * offset;
 
       return {
         key: edge.id || `${edge.source}->${edge.target}:${edge.type || "rel"}:${idx}`,
         type: edge.type || "master",
         source,
         target,
-        x1,
+        x1: startX,
         y1,
         x2,
         y2,
-        pathData: `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`
+        dir,
+        pathData: `M ${startX} ${y1} C ${c1x} ${y1}, ${c2x} ${y2}, ${endX} ${y2}`
       };
     })
     .filter(Boolean);
@@ -476,14 +491,15 @@ function renderArrows(edges = []) {
     .enter()
     .append("polygon")
     .attr("class", "edge-arrow")
+    .style("pointer-events", "none")
     .merge(arrowSel)
     .attr("points", (d) => {
-      const dir = d.x2 >= d.x1 ? 1 : -1;
-      const r = getNodeRadius() + 2;
-      const tipX = d.x2 - dir * r;
+      const dir = d.dir || (d.x2 >= d.x1 ? 1 : -1);
+      const r = getNodeRadius();
+      const tipX = d.x2 - dir * (r + 1);
       const tipY = d.y2;
       const len = 7;
-      const halfWidth = 3.5;
+      const halfWidth = 3.6;
       const baseX = tipX - dir * len;
       return `${tipX},${tipY} ${baseX},${tipY - halfWidth} ${baseX},${tipY + halfWidth}`;
     });
