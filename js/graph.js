@@ -289,23 +289,40 @@ function getEdgeGeometry(sx, sy, ex, ey, edgeRadius) {
   const p2 = { x: midX, y: ey };
   const p3 = { x: ex, y: ey };
 
-  let tHit = 0.92;
-  let endPt = p3;
+  // Durva keresés visszafelé, majd bináris finomítás a pontos körperem-metszéshez.
+  let farT = 0;
+  let nearT = 1;
   for (let i = 1; i <= 120; i += 1) {
     const t = 1 - i / 120;
     const pt = cubicBezierPoint(p0, p1, p2, p3, t);
     if (Math.hypot(pt.x - ex, pt.y - ey) >= edgeRadius) {
-      tHit = t;
-      endPt = pt;
+      farT = t;
       break;
+    }
+    nearT = t;
+  }
+
+  for (let i = 0; i < 12; i += 1) {
+    const midT = (farT + nearT) / 2;
+    const pt = cubicBezierPoint(p0, p1, p2, p3, midT);
+    if (Math.hypot(pt.x - ex, pt.y - ey) >= edgeRadius) {
+      farT = midT;
+    } else {
+      nearT = midT;
     }
   }
 
-  const tan = cubicBezierTangent(p0, p1, p2, p3, tHit);
+  const endPt = cubicBezierPoint(p0, p1, p2, p3, farT);
+  const tan = cubicBezierTangent(p0, p1, p2, p3, farT);
   const angleDeg = (Math.atan2(tan.y, tan.x) * 180) / Math.PI;
 
+  // A nyílhegy tövét 1.5 px-szel a görbe végébe engedjük, hogy ne legyen rés.
+  const len = Math.hypot(tan.x, tan.y) || 1;
+  const pathEndX = endPt.x - (tan.x / len) * 1.5;
+  const pathEndY = endPt.y - (tan.y / len) * 1.5;
+
   return {
-    path: `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${endPt.x} ${endPt.y}`,
+    path: `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${pathEndX} ${pathEndY}`,
     tipX: endPt.x,
     tipY: endPt.y,
     angleDeg
@@ -438,7 +455,7 @@ function applyTransform() {
       const isDimmed = selectedId && !isHighlighted;
       return `edge-arrow${isHighlighted ? " is-highlighted" : ""}${isDimmed ? " is-dimmed" : ""}`;
     })
-    .attr("points", "-10,-4.5 0,0 -10,4.5")
+    .attr("points", "-9,-3.8 0,0 -9,3.8")
     .attr("transform", (d) => {
       const s = byId.get(d.source);
       const t = byId.get(d.target);
