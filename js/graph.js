@@ -15,6 +15,7 @@ const ERA_BANDS = [
 ];
 
 let fallbackBaseHeight = 1400;
+let activeTimelineScale = null;
 
 function isD3Selection(value) {
   return Boolean(value && typeof value.select === "function" && typeof value.empty === "function");
@@ -39,9 +40,7 @@ function setBaseHeight(nextHeight) {
   fallbackBaseHeight = value;
   try {
     baseHeight = value;
-  } catch (_) {
-    // Külső read-only deklaráció esetén a fallbackBaseHeight az irányadó
-  }
+  } catch (_) {}
 }
 
 function getZoomScale() {
@@ -78,14 +77,29 @@ function getHeaderSvg() {
   return d3.select("#headerSvg");
 }
 
-function getXScale(nodes = []) {
-  if (typeof xScale === "function") {
-    return xScale;
-  }
+function syncTimelineScale(nodes = []) {
+  const width = getBaseWidth();
   const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
-  const minYear = years.length ? Math.min(...years) : 1300;
-  const maxYear = years.length ? Math.max(...years) : 2050;
-  return d3.scaleLinear().domain([minYear - 25, maxYear + 35]).range([140, getBaseWidth() - 260]);
+  const minYear = years.length ? Math.min(...years) : 1400;
+  const maxYear = years.length ? Math.max(...years) : 2020;
+
+  if (!activeTimelineScale) {
+    activeTimelineScale = d3.scaleLinear();
+  }
+  activeTimelineScale.domain([minYear - 25, maxYear + 35]).range([140, width - 260]);
+
+  if (typeof xScale === "function" && typeof xScale.domain === "function" && typeof xScale.range === "function") {
+    xScale.domain(activeTimelineScale.domain()).range(activeTimelineScale.range());
+  }
+
+  return activeTimelineScale;
+}
+
+function getXScale(nodes = []) {
+  if (activeTimelineScale) {
+    return activeTimelineScale;
+  }
+  return syncTimelineScale(nodes);
 }
 
 function getNodeRadius() {
@@ -230,12 +244,9 @@ function syncNodeHitAreas() {
 }
 
 function computeLayout(nodes = []) {
-  const scaleX = getXScale(nodes);
-  const width = getBaseWidth();
-  const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
-  const minYear = years.length ? Math.min(...years) : 1300;
-  const maxYear = years.length ? Math.max(...years) : 2050;
-  scaleX.domain([minYear - 25, maxYear + 35]).range([140, width - 260]);
+  const scaleX = syncTimelineScale(nodes);
+  const [domainStart] = scaleX.domain();
+  const minYear = domainStart + 25;
 
   const sorted = [...nodes].sort((a, b) => {
     const byYear = (Number(a.born) || 0) - (Number(b.born) || 0);
@@ -310,7 +321,7 @@ function renderHeaderAxis(nodes = []) {
   const { headerSvg: currentHeader } = ensureGraphLayers();
   if (!isD3Selection(currentHeader) || currentHeader.empty()) return;
 
-  const scaleX = getXScale(nodes);
+  const scaleX = syncTimelineScale(nodes);
   const width = getBaseWidth();
   const [domainStart, domainEnd] = scaleX.domain();
   const startTick = Math.floor(domainStart / 50) * 50;
@@ -397,7 +408,7 @@ function renderErasAndGrid(nodes = []) {
   const { svg: currentSvg, erasLayer: eras } = ensureGraphLayers();
   if (!currentSvg || !eras) return;
 
-  const scaleX = getXScale(nodes);
+  const scaleX = syncTimelineScale(nodes);
   const height = getBaseHeight();
   const width = getBaseWidth();
   const [domainStart, domainEnd] = scaleX.domain();
@@ -464,18 +475,15 @@ function renderArrows(edges = []) {
     .attr("class", "edge-arrow")
     .merge(arrowSel)
     .attr("points", (d) => {
-      const angle = Math.atan2(d.y2 - d.y1, d.x2 - d.x1);
+      // Vízszintes érintőjű Bézier-görbe befutási iránya: jobbról vagy balról a célkör szélére
+      const dir = d.x2 >= d.x1 ? 1 : -1;
       const r = getNodeRadius() + 2;
-      const tipX = d.x2 - Math.cos(angle) * r;
-      const tipY = d.y2 - Math.sin(angle) * r;
-      const backAngle = angle + Math.PI;
-      const spread = 0.45;
+      const tipX = d.x2 - dir * r;
+      const tipY = d.y2;
       const len = 7;
-      const lx = tipX + Math.cos(backAngle - spread) * len;
-      const ly = tipY + Math.sin(backAngle - spread) * len;
-      const rx = tipX + Math.cos(backAngle + spread) * len;
-      const ry = tipY + Math.sin(backAngle + spread) * len;
-      return `${tipX},${tipY} ${lx},${ly} ${rx},${ry}`;
+      const halfWidth = 3.5;
+      const baseX = tipX - dir * len;
+      return `${tipX},${tipY} ${baseX},${tipY - halfWidth} ${baseX},${tipY + halfWidth}`;
     });
 }
 
@@ -484,6 +492,7 @@ function applyTransform() {
   if (!currentSvg) return;
 
   const nodesData = getGraphData().nodes || [];
+  const scaleX = syncTimelineScale(nodesData);
   const width = getBaseWidth();
   const height = getBaseHeight();
   const scale = getZoomScale();
@@ -509,7 +518,6 @@ function applyTransform() {
   }
 
   if (nodes) {
-    const scaleX = getXScale(nodesData);
     nodes
       .selectAll("g.node")
       .attr("transform", (d) => `translate(${scaleX(d.born)}, ${d.y})`);
@@ -586,7 +594,6 @@ function renderGraph() {
     .classed("is-located", (d) => d.id === locId)
     .on("click", (event, d) => {
       event.stopPropagation();
-      if (getHasMousePanned()) return;
       if (typeof selectArtist === "function") {
         selectArtist(d.id);
       } else {
