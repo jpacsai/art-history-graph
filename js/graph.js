@@ -243,7 +243,6 @@ function computeLayout(nodes = []) {
     return String(a.name || "").localeCompare(String(b.name || ""), "hu");
   });
 
-  // Sávonként nyilvántartjuk az utolsó címke jobb szélét, hogy a szomszédos nevek ne takarják egymást
   const laneEndX = [];
   const positioned = [];
 
