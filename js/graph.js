@@ -1,20 +1,33 @@
 const LABEL_GAP = 13;
 const HIT_AREA_HEIGHT = 26;
 
+let fallbackBaseHeight = 1400;
+
+function isD3Selection(value) {
+  return Boolean(value && typeof value.select === "function" && typeof value.empty === "function");
+}
+
 function getBaseWidth() {
   return typeof baseWidth === "number" && baseWidth > 0 ? baseWidth : 3200;
 }
 
 function getBaseHeight() {
+  if (typeof fallbackBaseHeight === "number" && fallbackBaseHeight > 0) {
+    if (typeof baseHeight === "number" && baseHeight > 0) {
+      return Math.max(baseHeight, fallbackBaseHeight);
+    }
+    return fallbackBaseHeight;
+  }
   return typeof baseHeight === "number" && baseHeight > 0 ? baseHeight : 1400;
 }
 
 function setBaseHeight(nextHeight) {
   const value = Math.max(900, Math.ceil(nextHeight));
+  fallbackBaseHeight = value;
   try {
     baseHeight = value;
   } catch (_) {
-    window.__graphBaseHeight = value;
+    // Ha külső const/read-only, a fallbackBaseHeight marad az irányadó
   }
 }
 
@@ -39,14 +52,14 @@ function getHasMousePanned() {
 }
 
 function getSvg() {
-  if (typeof svg !== "undefined" && svg && typeof svg.select === "function") {
+  if (typeof svg !== "undefined" && isD3Selection(svg)) {
     return svg;
   }
   return d3.select("#graphSvg");
 }
 
 function getHeaderSvg() {
-  if (typeof headerSvg !== "undefined" && headerSvg && typeof headerSvg.select === "function") {
+  if (typeof headerSvg !== "undefined" && isD3Selection(headerSvg)) {
     return headerSvg;
   }
   return d3.select("#headerSvg");
@@ -63,27 +76,36 @@ function getXScale(nodes = []) {
 }
 
 function getNodeRadius() {
-  return typeof globalThis.NODE_RADIUS === "number" ? globalThis.NODE_RADIUS : 6;
+  if (typeof NODE_RADIUS === "number" && NODE_RADIUS > 0) return NODE_RADIUS;
+  if (typeof globalThis.NODE_RADIUS === "number" && globalThis.NODE_RADIUS > 0) return globalThis.NODE_RADIUS;
+  return 6;
+}
+
+function resolveLayer(currentSvg, globalLayer, className) {
+  if (isD3Selection(globalLayer) && !globalLayer.empty()) {
+    return globalLayer;
+  }
+  if (globalLayer && globalLayer.nodeType === 1) {
+    return d3.select(globalLayer);
+  }
+  const existing = currentSvg.select(`g.${className}`);
+  return existing.empty() ? currentSvg.append("g").attr("class", className) : existing;
 }
 
 function ensureGraphLayers() {
   const currentSvg = getSvg();
-  if (!currentSvg || typeof currentSvg.empty !== "function" || currentSvg.empty()) {
-    return { svg: null, headerSvg: getHeaderSvg(), erasLayer: null, edgesLayer: null, nodesLayer: null };
+  const currentHeader = getHeaderSvg();
+  if (!isD3Selection(currentSvg) || currentSvg.empty()) {
+    return { svg: null, headerSvg: currentHeader, erasLayer: null, edgesLayer: null, nodesLayer: null };
   }
 
-  const getOrAppend = (cls) => {
-    const existing = currentSvg.select(`g.${cls}`);
-    return existing.empty() ? currentSvg.append("g").attr("class", cls) : existing;
-  };
-
-  const eras = typeof erasLayer !== "undefined" && erasLayer && !erasLayer.empty() ? erasLayer : getOrAppend("eras-layer");
-  const edges = typeof edgesLayer !== "undefined" && edgesLayer && !edgesLayer.empty() ? edgesLayer : getOrAppend("edges-layer");
-  const nodes = typeof nodesLayer !== "undefined" && nodesLayer && !nodesLayer.empty() ? nodesLayer : getOrAppend("nodes-layer");
+  const eras = resolveLayer(currentSvg, typeof erasLayer !== "undefined" ? erasLayer : null, "eras-layer");
+  const edges = resolveLayer(currentSvg, typeof edgesLayer !== "undefined" ? edgesLayer : null, "edges-layer");
+  const nodes = resolveLayer(currentSvg, typeof nodesLayer !== "undefined" ? nodesLayer : null, "nodes-layer");
 
   return {
     svg: currentSvg,
-    headerSvg: getHeaderSvg(),
+    headerSvg: currentHeader,
     erasLayer: eras,
     edgesLayer: edges,
     nodesLayer: nodes
@@ -328,7 +350,7 @@ function applyTransform() {
     .attr("height", scaledHeight)
     .attr("viewBox", `0 0 ${width} ${height}`);
 
-  if (currentHeader && !currentHeader.empty()) {
+  if (isD3Selection(currentHeader) && !currentHeader.empty()) {
     currentHeader
       .attr("width", scaledWidth)
       .attr("height", 58)
