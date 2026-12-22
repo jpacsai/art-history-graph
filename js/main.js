@@ -9,8 +9,8 @@ function closeMoreMenu() {
 }
 
 function handleOutsideInteraction(event) {
-  if (searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
-    closeSearchDropdown();
+  if (typeof searchDropdown !== "undefined" && searchDropdown && !searchDropdown.hidden && !event.target.closest(".search-wrap")) {
+    if (typeof closeSearchDropdown === "function") closeSearchDropdown();
   }
   if (!moreMenuPopover || moreMenuPopover.hidden) return;
   if (event.target.closest(".more-actions")) return;
@@ -24,11 +24,31 @@ function handleSortClick(field) {
     sortBy = field;
     sortDir = "asc";
   }
-  renderArtistList();
+  if (typeof renderArtistList === "function") renderArtistList();
 }
 
 function touchDistance(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+}
+
+function safeClearSelection(options = {}) {
+  if (typeof clearSelection === "function") {
+    clearSelection(options);
+    return;
+  }
+  try {
+    selectedId = null;
+  } catch (_) {}
+  try {
+    locatedId = null;
+  } catch (_) {}
+  if (options.clearMatchingSearch) {
+    try {
+      matchingSearchIds = new Set();
+    } catch (_) {}
+  }
+  if (typeof updateHighlightState === "function") updateHighlightState();
+  if (typeof renderDetailPanel === "function") renderDetailPanel();
 }
 
 function safeStopMousePan() {
@@ -36,14 +56,38 @@ function safeStopMousePan() {
     stopMousePan();
     return;
   }
-  isMousePanning = false;
+  try {
+    isMousePanning = false;
+  } catch (_) {}
   canvasWrap?.classList.remove("is-grabbing");
-  if (hasMousePanned) {
-    suppressNextCanvasClick = true;
+  let didPan = false;
+  try {
+    didPan = Boolean(hasMousePanned);
+  } catch (_) {}
+  if (didPan) {
+    try {
+      suppressNextCanvasClick = true;
+    } catch (_) {}
     requestAnimationFrame(() => {
-      hasMousePanned = false;
+      try {
+        hasMousePanned = false;
+      } catch (_) {}
     });
   }
+}
+
+function handleCanvasBackgroundClick(event) {
+  if (event.target.closest("g.node, button, a, input, .timeline-sticky-header, #detailPanel")) {
+    return;
+  }
+  let suppressed = false;
+  try {
+    suppressed = Boolean(suppressNextCanvasClick);
+    suppressNextCanvasClick = false;
+  } catch (_) {}
+  if (suppressed) return;
+
+  safeClearSelection({ clearMatchingSearch: true });
 }
 
 function initEvents() {
@@ -77,34 +121,34 @@ function initEvents() {
     selectedId = targetId;
     setView("canvas");
     requestAnimationFrame(() => {
-      focusNode(targetId, { center: true });
+      if (typeof focusNode === "function") focusNode(targetId, { center: true });
     });
   });
 
   document.getElementById("detailPanel")?.addEventListener("click", (event) => {
     if (event.target.closest(".close-panel-btn")) {
-      clearSelection({ clearMatchingSearch: true });
+      safeClearSelection({ clearMatchingSearch: true });
       return;
     }
     const centerBtn = event.target.closest(".center-artist-btn[data-center-id]");
     if (centerBtn) {
       const targetId = centerBtn.getAttribute("data-center-id");
-      if (targetId) focusNode(targetId, { center: true });
+      if (targetId && typeof focusNode === "function") focusNode(targetId, { center: true });
       return;
     }
     const btn = event.target.closest(".rel-link[data-artist-id]");
     if (!btn) return;
     const targetId = btn.getAttribute("data-artist-id");
-    if (targetId) focusNode(targetId, { center: true });
+    if (targetId && typeof focusNode === "function") focusNode(targetId, { center: true });
   });
 
+  const svgEl = document.getElementById("graphSvg");
+  svgEl?.addEventListener("click", handleCanvasBackgroundClick);
+  canvasWrap?.addEventListener("click", handleCanvasBackgroundClick);
+
   if (typeof svg !== "undefined" && svg && typeof svg.on === "function") {
-    svg.on("click", () => {
-      if (suppressNextCanvasClick) {
-        suppressNextCanvasClick = false;
-        return;
-      }
-      clearSelection({ clearMatchingSearch: true });
+    svg.on("click", (event) => {
+      handleCanvasBackgroundClick(event);
     });
   }
 
@@ -118,30 +162,44 @@ function initEvents() {
     if (event.button !== 0 || currentView !== "canvas") return;
     if (event.target.closest("g.node, button, a, input, .timeline-sticky-header")) return;
 
-    isMousePanning = true;
-    hasMousePanned = false;
-    panStartX = event.clientX;
-    panStartY = event.clientY;
-    panStartScrollLeft = canvasWrap.scrollLeft;
-    panStartScrollTop = canvasWrap.scrollTop;
+    try {
+      isMousePanning = true;
+      hasMousePanned = false;
+      panStartX = event.clientX;
+      panStartY = event.clientY;
+      panStartScrollLeft = canvasWrap.scrollLeft;
+      panStartScrollTop = canvasWrap.scrollTop;
+    } catch (_) {}
   });
 
   window.addEventListener("mousemove", (event) => {
-    if (!isMousePanning || !canvasWrap) return;
+    let panning = false;
+    try {
+      panning = Boolean(isMousePanning);
+    } catch (_) {}
+    if (!panning || !canvasWrap) return;
 
     const dx = event.clientX - panStartX;
     const dy = event.clientY - panStartY;
 
-    if (!hasMousePanned && Math.hypot(dx, dy) >= PAN_THRESHOLD_PX) {
-      hasMousePanned = true;
+    let panned = false;
+    try {
+      panned = Boolean(hasMousePanned);
+    } catch (_) {}
+
+    if (!panned && Math.hypot(dx, dy) >= PAN_THRESHOLD_PX) {
+      try {
+        hasMousePanned = true;
+      } catch (_) {}
+      panned = true;
       canvasWrap.classList.add("is-grabbing");
-      closeSearchDropdown();
+      if (typeof closeSearchDropdown === "function") closeSearchDropdown();
     }
 
-    if (hasMousePanned) {
+    if (panned) {
       canvasWrap.scrollLeft = panStartScrollLeft - dx;
       canvasWrap.scrollTop = panStartScrollTop - dy;
-      syncHeaderHorizontalScroll();
+      if (typeof syncHeaderHorizontalScroll === "function") syncHeaderHorizontalScroll();
     }
   });
 
@@ -149,15 +207,15 @@ function initEvents() {
   window.addEventListener("blur", safeStopMousePan);
 
   canvasWrap?.addEventListener("scroll", () => {
-    syncHeaderHorizontalScroll();
-    scheduleEmptyViewportCheck();
+    if (typeof syncHeaderHorizontalScroll === "function") syncHeaderHorizontalScroll();
+    if (typeof scheduleEmptyViewportCheck === "function") scheduleEmptyViewportCheck();
   }, { passive: true });
 
   canvasWrap?.addEventListener("wheel", (event) => {
     if (!(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
     const factor = event.deltaY < 0 ? 1.15 : 0.87;
-    setZoomScale(zoomScale * factor, event.clientX);
+    if (typeof setZoomScale === "function") setZoomScale(zoomScale * factor, event.clientX);
   }, { passive: false });
 
   let pinchStartDist = 0;
@@ -177,7 +235,9 @@ function initEvents() {
       event.preventDefault();
       const dist = touchDistance(event.touches[0], event.touches[1]);
       const anchorX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
-      setZoomScale(pinchStartScale * (dist / pinchStartDist), anchorX || pinchAnchorX);
+      if (typeof setZoomScale === "function") {
+        setZoomScale(pinchStartScale * (dist / pinchStartDist), anchorX || pinchAnchorX);
+      }
     }
   }, { passive: false });
 
@@ -189,15 +249,15 @@ function initEvents() {
   }, { passive: true });
 
   window.addEventListener("resize", () => {
-    if (graphData.nodes.length && currentView === "canvas") {
-      applyTransform();
-      scheduleEmptyViewportCheck();
+    if (graphData?.nodes?.length && currentView === "canvas") {
+      if (typeof applyTransform === "function") applyTransform();
+      if (typeof scheduleEmptyViewportCheck === "function") scheduleEmptyViewportCheck();
     }
   }, { passive: true });
 
   document.getElementById("resetZoomBtn")?.addEventListener("click", () => {
     zoomScale = 1;
-    applyTransform();
+    if (typeof applyTransform === "function") applyTransform();
     canvasWrap?.scrollTo({ left: 0, top: 0, behavior: "smooth" });
   });
 
@@ -208,7 +268,7 @@ function initEvents() {
 
   document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
     closeMoreMenu();
-    const originalSvg = typeof svg !== "undefined" ? svg.node() : null;
+    const originalSvg = svgEl || (typeof svg !== "undefined" && svg?.node ? svg.node() : null);
     if (!originalSvg) return;
 
     const clone = originalSvg.cloneNode(true);
@@ -300,10 +360,10 @@ function initEvents() {
       canvasWrap.scrollLeft = 0;
       canvasWrap.scrollTop = 0;
     }
-    if (currentView === "canvas" && graphData.nodes.length && zoomScale !== 1) {
+    if (currentView === "canvas" && graphData?.nodes?.length && zoomScale !== 1) {
       savedZoomScale = zoomScale;
       zoomScale = 1;
-      applyTransform();
+      if (typeof applyTransform === "function") applyTransform();
     }
   });
 
@@ -311,25 +371,29 @@ function initEvents() {
     if (savedZoomScale !== null) {
       zoomScale = savedZoomScale;
       savedZoomScale = null;
-      applyTransform();
+      if (typeof applyTransform === "function") applyTransform();
     }
     if (canvasWrap) {
       canvasWrap.scrollLeft = savedScrollLeft;
       canvasWrap.scrollTop = savedScrollTop;
-      syncHeaderHorizontalScroll();
+      if (typeof syncHeaderHorizontalScroll === "function") syncHeaderHorizontalScroll();
     }
   });
 }
 
 initEvents();
-initSearchEvents();
+if (typeof initSearchEvents === "function") {
+  initSearchEvents();
+}
 
 loadVersion()
   .then((version) => loadGraphData(version))
   .then((data) => {
     graphData = data;
-    renderGraph();
-    if (currentView === "list") {
+    if (typeof renderGraph === "function") {
+      renderGraph();
+    }
+    if (currentView === "list" && typeof renderArtistList === "function") {
       renderArtistList();
     }
   });
