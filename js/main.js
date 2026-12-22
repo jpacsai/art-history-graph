@@ -198,28 +198,67 @@ function initEvents() {
     const bgColor = rootStyle.getPropertyValue("--bg").trim() || "#faf9f6";
 
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.style.backgroundColor = bgColor;
 
-    const styleEl = document.createElementNS("http://www.w3.org/2000/svg", "style");
-    styleEl.textContent = `
-      svg { background: ${bgColor}; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-      .edge { fill: none; stroke-width: 1.6; opacity: 0.65; }
-      .edge-master { stroke: ${masterColor}; stroke-width: 1.8; }
-      .edge-friend { stroke: ${friendColor}; }
-      .edge-family { stroke: ${familyColor}; }
-      .edge.is-highlighted { stroke-width: 3; opacity: 1; }
-      .edge.is-dimmed, .node.is-dimmed { opacity: 0.28; }
-      .node circle { fill: #ffffff; stroke: #44403c; stroke-width: 2; }
-      .node.is-hungarian circle { fill: #fff3ee; stroke: ${accentColor}; stroke-width: 2.6; }
-      .node.is-selected circle { stroke-width: 3.5; }
-      .node-name { font-size: 12px; fill: ${inkColor}; paint-order: stroke; stroke: rgba(250, 249, 246, 0.92); stroke-width: 3px; stroke-linejoin: round; }
-      .edge-arrow { fill: ${masterColor}; stroke: ${masterColor}; stroke-width: 1; stroke-linejoin: round; opacity: 0.92; }
-      .edge-arrow.is-highlighted { opacity: 1; }
-      .edge-arrow.is-dimmed { opacity: 0.25; }
-    `;
-    clone.insertBefore(styleEl, clone.firstChild);
+    // 1. Vonalak (path) közvetlen inline stílusokkal
+    clone.querySelectorAll("path.edge").forEach((el) => {
+      el.setAttribute("fill", "none");
+      if (el.classList.contains("edge-master")) {
+        el.setAttribute("stroke", masterColor);
+        el.setAttribute("stroke-width", el.classList.contains("is-highlighted") ? "3" : "1.8");
+      } else if (el.classList.contains("edge-friend")) {
+        el.setAttribute("stroke", friendColor);
+        el.setAttribute("stroke-width", el.classList.contains("is-highlighted") ? "3" : "1.6");
+      } else if (el.classList.contains("edge-family")) {
+        el.setAttribute("stroke", familyColor);
+        el.setAttribute("stroke-width", el.classList.contains("is-highlighted") ? "3" : "1.6");
+      }
+      el.setAttribute(
+        "opacity",
+        el.classList.contains("is-dimmed") ? "0.28" : (el.classList.contains("is-highlighted") ? "1" : "0.65")
+      );
+    });
+
+    // 2. Nyílhegyek (polygon)
+    clone.querySelectorAll("polygon.edge-arrow").forEach((el) => {
+      el.setAttribute("fill", masterColor);
+      el.setAttribute("stroke", masterColor);
+      el.setAttribute("stroke-width", "1");
+      el.setAttribute("stroke-linejoin", "round");
+      el.setAttribute(
+        "opacity",
+        el.classList.contains("is-dimmed") ? "0.25" : (el.classList.contains("is-highlighted") ? "1" : "0.92")
+      );
+    });
+
+    // 3. Csomópontok (körök és nevek)
+    clone.querySelectorAll("g.node").forEach((g) => {
+      const isHu = g.classList.contains("is-hungarian");
+      const isSel = g.classList.contains("is-selected");
+      const isDim = g.classList.contains("is-dimmed");
+      if (isDim) g.setAttribute("opacity", "0.28");
+
+      const circle = g.querySelector("circle");
+      if (circle) {
+        circle.setAttribute("fill", isHu ? "#fff3ee" : "#ffffff");
+        circle.setAttribute("stroke", isHu ? accentColor : "#44403c");
+        circle.setAttribute("stroke-width", isSel ? "3.5" : (isHu ? "2.6" : "2"));
+      }
+
+      const text = g.querySelector("text.node-name");
+      if (text) {
+        text.setAttribute("font-family", "system-ui, -apple-system, sans-serif");
+        text.setAttribute("font-size", "12");
+        text.setAttribute("fill", inkColor);
+        text.setAttribute("stroke", "rgba(250, 249, 246, 0.92)");
+        text.setAttribute("stroke-width", "3");
+        text.setAttribute("stroke-linejoin", "round");
+        text.setAttribute("paint-order", "stroke");
+      }
+    });
 
     const serializer = new XMLSerializer();
-    const source = serializer.serializeToString(clone);
+    const source = `<?xml version="1.0" encoding="UTF-8"?>\n${serializer.serializeToString(clone)}`;
     downloadFile("art_history_graph.svg", source, "image/svg+xml;charset=utf-8");
   });
 
