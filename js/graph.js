@@ -4,6 +4,8 @@ const HEADER_HEIGHT = 58;
 const ROW_HEIGHT = 46;
 const MIN_VERTICAL_GAP = 34;
 const TOP_OFFSET = 96;
+const ARROW_LEN = 7;
+const ARROW_HALF_WIDTH = 3.6;
 
 const ERA_BANDS = [
   { label: "Középkor / Kora reneszánsz", start: 1250, end: 1490, color: "rgba(180, 155, 120, 0.10)" },
@@ -14,8 +16,9 @@ const ERA_BANDS = [
   { label: "Modern / Kortárs", start: 1905, end: 2050, color: "rgba(165, 95, 85, 0.10)" }
 ];
 
-let fallbackBaseHeight = 1400;
+let computedBaseHeight = 1400;
 let activeTimelineScale = null;
+let lastScaleSignature = "";
 
 function isD3Selection(value) {
   return Boolean(value && typeof value.select === "function" && typeof value.empty === "function");
@@ -26,18 +29,12 @@ function getBaseWidth() {
 }
 
 function getBaseHeight() {
-  if (typeof fallbackBaseHeight === "number" && fallbackBaseHeight > 0) {
-    if (typeof baseHeight === "number" && baseHeight > 0) {
-      return Math.max(baseHeight, fallbackBaseHeight);
-    }
-    return fallbackBaseHeight;
-  }
-  return typeof baseHeight === "number" && baseHeight > 0 ? baseHeight : 1400;
+  return computedBaseHeight;
 }
 
 function setBaseHeight(nextHeight) {
   const value = Math.max(900, Math.ceil(nextHeight));
-  fallbackBaseHeight = value;
+  computedBaseHeight = value;
   try {
     baseHeight = value;
   } catch (_) {}
@@ -78,21 +75,29 @@ function syncTimelineScale(nodes = []) {
   const years = nodes.map((n) => Number(n.born)).filter((y) => Number.isFinite(y));
   const minYear = years.length ? Math.min(...years) : 1400;
   const maxYear = years.length ? Math.max(...years) : 2020;
+  const domainStart = minYear - 25;
+  const domainEnd = maxYear + 35;
+  const rangeStart = 140;
+  const rangeEnd = Math.max(rangeStart + 400, width - 260);
+  const sig = `${domainStart}:${domainEnd}:${rangeStart}:${rangeEnd}`;
 
   if (!activeTimelineScale) {
     activeTimelineScale = d3.scaleLinear();
   }
-  activeTimelineScale.domain([minYear - 25, maxYear + 35]).range([140, width - 260]);
 
-  if (typeof xScale === "function" && typeof xScale.domain === "function" && typeof xScale.range === "function") {
-    xScale.domain(activeTimelineScale.domain()).range(activeTimelineScale.range());
+  if (sig !== lastScaleSignature) {
+    lastScaleSignature = sig;
+    activeTimelineScale.domain([domainStart, domainEnd]).range([rangeStart, rangeEnd]);
+    if (typeof xScale === "function" && typeof xScale.domain === "function" && typeof xScale.range === "function") {
+      xScale.domain([domainStart, domainEnd]).range([rangeStart, rangeEnd]);
+    }
   }
 
   return activeTimelineScale;
 }
 
 function getXScale(nodes = []) {
-  if (activeTimelineScale) {
+  if (activeTimelineScale && lastScaleSignature) {
     return activeTimelineScale;
   }
   return syncTimelineScale(nodes);
@@ -105,19 +110,17 @@ function getNodeRadius() {
 }
 
 function resolveLayer(currentSvg, globalLayer, className) {
-  let layer;
   if (isD3Selection(globalLayer) && !globalLayer.empty()) {
-    layer = globalLayer;
-  } else if (globalLayer && globalLayer.nodeType === 1) {
-    layer = d3.select(globalLayer);
-  } else {
-    const existing = currentSvg.select(`g.${className}`);
-    layer = existing.empty() ? currentSvg.append("g").attr("class", className) : existing;
+    return globalLayer;
   }
-  return layer;
+  if (globalLayer && globalLayer.nodeType === 1) {
+    return d3.select(globalLayer);
+  }
+  const existing = currentSvg.select(`g.${className}`);
+  return existing.empty() ? currentSvg.append("g").attr("class", className) : existing;
 }
 
-function ensureGraphLayers() {
+function ensureGraphLayers(forceOrder = false) {
   const currentSvg = getSvg();
   const currentHeader = getHeaderSvg();
   if (!isD3Selection(currentSvg) || currentSvg.empty()) {
@@ -128,10 +131,16 @@ function ensureGraphLayers() {
   const edges = resolveLayer(currentSvg, typeof edgesLayer !== "undefined" ? edgesLayer : null, "edges-layer");
   const nodes = resolveLayer(currentSvg, typeof nodesLayer !== "undefined" ? nodesLayer : null, "nodes-layer");
 
-  // Rétegsorrend biztosítása: eras -> edges -> nodes (a nodes legyen legfelül a kattintáshoz)
-  eras.raise();
-  edges.raise();
-  nodes.raise();
+  if (forceOrder) {
+    const svgNode = currentSvg.node();
+    const erasNode = eras.node();
+    const edgesNode = edges.node();
+    const nodesNode = nodes.node();
+    if (svgNode && erasNode && edgesNode && nodesNode) {
+      if (erasNode.nextSibling !== edgesNode) svgNode.insertBefore(erasNode, edgesNode);
+      if (edgesNode.nextSibling !== nodesNode) svgNode.insertBefore(edgesNode, nodesNode);
+    }
+  }
 
   return {
     svg: currentSvg,
@@ -176,7 +185,7 @@ function updateMetaCount(nodeCount, edgeCount) {
 }
 
 function updateHighlightState() {
-  const { nodesLayer: nodes, edgesLayer: edges } = ensureGraphLayers();
+  const { nodesLayer: nodes, edgesLayer: edges } = ensureGraphLayers(false);
   if (!nodes || !edges) return;
 
   const data = getGraphData();
@@ -214,10 +223,10 @@ function estimateLabelWidth(node) {
 
 function buildNodeHitBox(d, textNode) {
   const radius = getNodeRadius();
-  const textWidth =
-    textNode && typeof textNode.getComputedTextLength === "function"
-      ? textNode.getComputedTextLength()
-      : Math.max(90, (d._labelWidth || 150) - 24);
+  const measured = textNode && typeof textNode.getComputedTextLength === "function"
+    ? textNode.getComputedTextLength()
+    : 0;
+  const textWidth = measured > 0 ? measured : Math.max(90, (d._labelWidth || 150) - 24);
 
   const x = -(radius + 4);
   const width = Math.max(radius * 2 + 18, LABEL_GAP + textWidth + 10);
@@ -230,7 +239,7 @@ function buildNodeHitBox(d, textNode) {
 }
 
 function syncNodeHitAreas() {
-  const { nodesLayer: nodes } = ensureGraphLayers();
+  const { nodesLayer: nodes } = ensureGraphLayers(false);
   if (!nodes) return;
 
   nodes.selectAll("g.node").each(function (d) {
@@ -294,7 +303,6 @@ function computeLayout(nodes = []) {
 function buildRenderEdges(edges = [], byId = new Map()) {
   const scaleX = getXScale(Array.from(byId.values()));
   const radius = getNodeRadius();
-  const arrowLen = 7;
 
   return edges
     .map((edge, idx) => {
@@ -309,24 +317,22 @@ function buildRenderEdges(edges = [], byId = new Map()) {
 
       const dir = x2 >= x1 ? 1 : -1;
       const startX = x1 + dir * radius;
-      const endX =
-        edge.type === "master"
-          ? x2 - dir * (radius + arrowLen + 1)
-          : x2 - dir * radius;
+      const tipX = x2 - dir * (radius + 1);
+      const endX = edge.type === "master" ? tipX - dir * ARROW_LEN : x2 - dir * radius;
 
-      const dx = Math.abs(endX - startX);
-      const offset = Math.max(24, dx * 0.45);
-      const c1x = startX + dir * offset;
-      const c2x = endX - dir * offset;
+      const dx = Math.max(24, Math.abs(endX - startX) * 0.45);
+      const c1x = startX + dir * dx;
+      const c2x = endX - dir * dx;
 
       return {
         key: edge.id || `${edge.source}->${edge.target}:${edge.type || "rel"}:${idx}`,
         type: edge.type || "master",
         source,
         target,
-        x1: startX,
+        startX,
         y1,
-        x2,
+        tipX,
+        endX,
         y2,
         dir,
         pathData: `M ${startX} ${y1} C ${c1x} ${y1}, ${c2x} ${y2}, ${endX} ${y2}`
@@ -336,7 +342,7 @@ function buildRenderEdges(edges = [], byId = new Map()) {
 }
 
 function renderHeaderAxis(nodes = []) {
-  const { headerSvg: currentHeader } = ensureGraphLayers();
+  const { headerSvg: currentHeader } = ensureGraphLayers(false);
   if (!isD3Selection(currentHeader) || currentHeader.empty()) return;
 
   const scaleX = syncTimelineScale(nodes);
@@ -423,7 +429,7 @@ function renderHeaderAxis(nodes = []) {
 }
 
 function renderErasAndGrid(nodes = []) {
-  const { svg: currentSvg, erasLayer: eras } = ensureGraphLayers();
+  const { svg: currentSvg, erasLayer: eras } = ensureGraphLayers(true);
   if (!currentSvg || !eras) return;
 
   const scaleX = syncTimelineScale(nodes);
@@ -477,7 +483,7 @@ function renderErasAndGrid(nodes = []) {
 }
 
 function renderArrows(edges = []) {
-  const { edgesLayer: layer } = ensureGraphLayers();
+  const { edgesLayer: layer } = ensureGraphLayers(false);
   if (!layer) return;
 
   const masterEdges = edges.filter((e) => e.type === "master");
@@ -494,19 +500,16 @@ function renderArrows(edges = []) {
     .style("pointer-events", "none")
     .merge(arrowSel)
     .attr("points", (d) => {
-      const dir = d.dir || (d.x2 >= d.x1 ? 1 : -1);
-      const r = getNodeRadius();
-      const tipX = d.x2 - dir * (r + 1);
+      const dir = d.dir || (d.endX >= d.startX ? 1 : -1);
+      const tipX = typeof d.tipX === "number" ? d.tipX : d.endX + dir * ARROW_LEN;
       const tipY = d.y2;
-      const len = 7;
-      const halfWidth = 3.6;
-      const baseX = tipX - dir * len;
-      return `${tipX},${tipY} ${baseX},${tipY - halfWidth} ${baseX},${tipY + halfWidth}`;
+      const baseX = tipX - dir * ARROW_LEN;
+      return `${tipX},${tipY} ${baseX},${tipY - ARROW_HALF_WIDTH} ${baseX},${tipY + ARROW_HALF_WIDTH}`;
     });
 }
 
 function applyTransform() {
-  const { svg: currentSvg, headerSvg: currentHeader, nodesLayer: nodes } = ensureGraphLayers();
+  const { svg: currentSvg, headerSvg: currentHeader, nodesLayer: nodes } = ensureGraphLayers(false);
   if (!currentSvg) return;
 
   const nodesData = getGraphData().nodes || [];
@@ -563,10 +566,16 @@ function triggerNodeSelection(nodeData) {
     updateHighlightState();
     if (typeof renderDetailPanel === "function") renderDetailPanel();
   }
+
+  requestAnimationFrame(() => {
+    try {
+      suppressNextCanvasClick = false;
+    } catch (_) {}
+  });
 }
 
 function renderGraph() {
-  const { svg: currentSvg, edgesLayer: edgesLayerEl, nodesLayer: nodesLayerEl } = ensureGraphLayers();
+  const { svg: currentSvg, edgesLayer: edgesLayerEl, nodesLayer: nodesLayerEl } = ensureGraphLayers(true);
   if (!currentSvg || !edgesLayerEl || !nodesLayerEl) return;
 
   const data = getGraphData();
@@ -587,6 +596,7 @@ function renderGraph() {
     .enter()
     .append("path")
     .attr("class", (d) => `edge edge-${d.type}`)
+    .style("pointer-events", "none")
     .merge(edgeSelection)
     .attr("d", (d) => d.pathData);
 
