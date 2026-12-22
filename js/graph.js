@@ -1,15 +1,19 @@
-const NODE_RADIUS = 6;
 const LABEL_GAP = 13;
 const HIT_AREA_HEIGHT = 26;
 
+function getNodeRadius() {
+  return typeof globalThis.NODE_RADIUS === "number" ? globalThis.NODE_RADIUS : 6;
+}
+
 function buildNodeHitBox(d, textNode) {
+  const radius = getNodeRadius();
   const textWidth =
     textNode && typeof textNode.getComputedTextLength === "function"
       ? textNode.getComputedTextLength()
       : Math.max(90, (d._labelWidth || 140) - 24);
 
-  const x = -(NODE_RADIUS + 4);
-  const width = Math.max(NODE_RADIUS * 2 + 18, LABEL_GAP + textWidth + 10);
+  const x = -(radius + 4);
+  const width = Math.max(radius * 2 + 18, LABEL_GAP + textWidth + 10);
   return {
     x,
     y: -HIT_AREA_HEIGHT / 2,
@@ -19,6 +23,7 @@ function buildNodeHitBox(d, textNode) {
 }
 
 function syncNodeHitAreas() {
+  if (!nodesLayer) return;
   nodesLayer.selectAll("g.node").each(function (d) {
     const g = d3.select(this);
     const textNode = g.select("text.node-name").node();
@@ -60,6 +65,7 @@ function applyTransform() {
 }
 
 function renderGraph() {
+  const radius = getNodeRadius();
   const positionedNodes = computeLayout(graphData.nodes);
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
   const edges = buildRenderEdges(graphData.edges, byId);
@@ -100,7 +106,7 @@ function renderGraph() {
 
   nodeEnter
     .append("circle")
-    .attr("r", NODE_RADIUS);
+    .attr("r", radius);
 
   nodeEnter
     .append("text")
