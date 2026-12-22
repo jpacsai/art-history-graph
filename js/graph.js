@@ -261,6 +261,16 @@ function focusNode(nodeId, options = {}) {
   }
 }
 
+function getArrowEndPoint(fromX, fromY, toX, toY, radiusWithGap) {
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+  const len = Math.hypot(dx, dy) || 1;
+  return {
+    x: toX - (dx / len) * radiusWithGap,
+    y: toY - (dy / len) * radiusWithGap
+  };
+}
+
 function renderGraph() {
   positionedNodes = layoutNodes(graphData.nodes);
   const byId = new Map(positionedNodes.map((n) => [n.id, n]));
@@ -275,7 +285,7 @@ function renderGraph() {
     .data(positionedNodes, (d) => d.id)
     .join((enter) => {
       const g = enter.append("g").attr("class", "node");
-      g.append("circle").attr("r", 8);
+      g.append("circle").attr("r", NODE_RADIUS);
       g.append("text").attr("class", "node-name").attr("dx", 13).attr("dy", 4);
       return g;
     })
@@ -363,10 +373,20 @@ function applyTransform() {
       const s = byId.get(d.source);
       const t = byId.get(d.target);
       if (!s || !t) return "";
+
       const sx = xScale(s.born);
       const ex = xScale(t.born);
       const midX = (sx + ex) / 2;
-      return `M ${sx} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${ex} ${t.y}`;
+
+      if (d.type !== "master") {
+        return `M ${sx} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${ex} ${t.y}`;
+      }
+
+      const strokeBoost = selectedId && (d.source === selectedId || d.target === selectedId) ? 1.5 : 0;
+      const clearance = NODE_RADIUS + ARROW_CLEARANCE + strokeBoost;
+      const endPt = getArrowEndPoint(midX, t.y, ex, t.y, clearance);
+
+      return `M ${sx} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${endPt.x} ${endPt.y}`;
     });
 
   nodesLayer.selectAll("g.node")
@@ -406,6 +426,7 @@ function updateSelection() {
   if (currentView === "list") {
     renderArtistList();
   }
+  applyTransform();
 }
 
 function stopMousePan() {
