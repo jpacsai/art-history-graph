@@ -5,9 +5,9 @@
   --ink: #1c1917;
   --muted: #57534e;
   --accent: #8c2d19;
-  --master: #1d4ed8;
-  --friend: #b45309;
-  --family: #9d174d;
+  --master: #1d4ed8; /* kék: mester–tanítvány */
+  --friend: #15803d; /* zöld: barátság / alkotótárs */
+  --family: #be185d; /* élénk magenta/mályva: családi / párkapcsolati */
 }
 
 * {
