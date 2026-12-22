@@ -31,6 +31,21 @@ function touchDistance(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 }
 
+function safeStopMousePan() {
+  if (typeof stopMousePan === "function") {
+    stopMousePan();
+    return;
+  }
+  isMousePanning = false;
+  canvasWrap?.classList.remove("is-grabbing");
+  if (hasMousePanned) {
+    suppressNextCanvasClick = true;
+    requestAnimationFrame(() => {
+      hasMousePanned = false;
+    });
+  }
+}
+
 function initEvents() {
   moreMenuBtn?.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -130,8 +145,8 @@ function initEvents() {
     }
   });
 
-  window.addEventListener("mouseup", stopMousePan);
-  window.addEventListener("blur", stopMousePan);
+  window.addEventListener("mouseup", safeStopMousePan);
+  window.addEventListener("blur", safeStopMousePan);
 
   canvasWrap?.addEventListener("scroll", () => {
     syncHeaderHorizontalScroll();
