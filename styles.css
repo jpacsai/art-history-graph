@@ -672,6 +672,35 @@ body {
   overflow: hidden;
 }
 
+.list-ext-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.ext-link-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.ext-link-chip:hover,
+.ext-link-chip:focus-visible {
+  border-color: var(--accent);
+  background: #fff3ee;
+  color: var(--accent);
+  outline: none;
+}
+
 .locate-btn {
   flex-shrink: 0;
   padding: 7px 12px;
@@ -765,6 +794,43 @@ body {
 .rel-link:focus-visible {
   background: #fde8e2;
   outline: none;
+}
+
+.external-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ext-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.ext-link-btn:hover,
+.ext-link-btn:focus-visible {
+  border-color: var(--accent);
+  background: #fff3ee;
+  color: var(--accent);
+  outline: none;
+}
+
+.ext-link-btn.is-fallback {
+  border-style: dashed;
+  color: var(--muted);
 }
 
 .app-footer {
