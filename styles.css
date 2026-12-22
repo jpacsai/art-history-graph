@@ -1094,33 +1094,47 @@ body:has(.workspace[data-view="list"]) .legend {
 @media print {
   @page {
     size: landscape;
-    margin: 10mm;
+    margin: 8mm;
   }
 
   .toolbar,
   .timeline-sticky-header,
   .detail-panel,
-  .app-footer {
+  .app-footer,
+  .more-popover,
+  .search-dropdown {
     display: none !important;
   }
 
   html,
   body,
-  .workspace {
-    display: block;
-    height: auto;
-    min-height: 0;
-    overflow: visible;
-  }
-
+  .workspace,
   .canvas-wrap {
-    overflow: visible;
-    height: auto;
-    min-height: 0;
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--bg) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   #graphSvg {
-    width: 100%;
-    height: auto;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .edge {
+    fill: none !important;
   }
 }
