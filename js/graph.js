@@ -282,49 +282,50 @@ function cubicBezierTangent(p0, p1, p2, p3, t) {
   };
 }
 
-function getEdgeGeometry(sx, sy, ex, ey, edgeRadius) {
+function getEdgeGeometry(sx, sy, ex, ey, tipRadius) {
   const midX = (sx + ex) / 2;
   const p0 = { x: sx, y: sy };
   const p1 = { x: midX, y: sy };
   const p2 = { x: midX, y: ey };
   const p3 = { x: ex, y: ey };
 
-  // Durva keresés visszafelé, majd bináris finomítás a pontos körperem-metszéshez.
   let farT = 0;
   let nearT = 1;
   for (let i = 1; i <= 120; i += 1) {
     const t = 1 - i / 120;
     const pt = cubicBezierPoint(p0, p1, p2, p3, t);
-    if (Math.hypot(pt.x - ex, pt.y - ey) >= edgeRadius) {
+    if (Math.hypot(pt.x - ex, pt.y - ey) >= tipRadius) {
       farT = t;
       break;
     }
     nearT = t;
   }
 
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 14; i += 1) {
     const midT = (farT + nearT) / 2;
     const pt = cubicBezierPoint(p0, p1, p2, p3, midT);
-    if (Math.hypot(pt.x - ex, pt.y - ey) >= edgeRadius) {
+    if (Math.hypot(pt.x - ex, pt.y - ey) >= tipRadius) {
       farT = midT;
     } else {
       nearT = midT;
     }
   }
 
-  const endPt = cubicBezierPoint(p0, p1, p2, p3, farT);
+  const tipPt = cubicBezierPoint(p0, p1, p2, p3, farT);
   const tan = cubicBezierTangent(p0, p1, p2, p3, farT);
-  const angleDeg = (Math.atan2(tan.y, tan.x) * 180) / Math.PI;
-
-  // A nyílhegy tövét 1.5 px-szel a görbe végébe engedjük, hogy ne legyen rés.
   const len = Math.hypot(tan.x, tan.y) || 1;
-  const pathEndX = endPt.x - (tan.x / len) * 1.5;
-  const pathEndY = endPt.y - (tan.y / len) * 1.5;
+  const ux = tan.x / len;
+  const uy = tan.y / len;
+  const angleDeg = (Math.atan2(uy, ux) * 180) / Math.PI;
+
+  const baseInset = 6.5;
+  const pathEndX = tipPt.x - ux * baseInset;
+  const pathEndY = tipPt.y - uy * baseInset;
 
   return {
     path: `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${pathEndX} ${pathEndY}`,
-    tipX: endPt.x,
-    tipY: endPt.y,
+    tipX: tipPt.x,
+    tipY: tipPt.y,
     angleDeg
   };
 }
@@ -443,8 +444,8 @@ function applyTransform() {
       }
 
       const isHighlighted = selectedId && (d.source === selectedId || d.target === selectedId);
-      const edgeRadius = NODE_RADIUS + (isHighlighted ? 5.5 : 3.5);
-      return getEdgeGeometry(sx, s.y, ex, t.y, edgeRadius).path;
+      const tipRadius = NODE_RADIUS + (isHighlighted ? 2.5 : 1.5);
+      return getEdgeGeometry(sx, s.y, ex, t.y, tipRadius).path;
     });
 
   arrowsLayer.selectAll("polygon.edge-arrow")
@@ -455,7 +456,7 @@ function applyTransform() {
       const isDimmed = selectedId && !isHighlighted;
       return `edge-arrow${isHighlighted ? " is-highlighted" : ""}${isDimmed ? " is-dimmed" : ""}`;
     })
-    .attr("points", "-9,-3.8 0,0 -9,3.8")
+    .attr("points", "-8.5,-3.4 0,0 -8.5,3.4")
     .attr("transform", (d) => {
       const s = byId.get(d.source);
       const t = byId.get(d.target);
@@ -464,8 +465,8 @@ function applyTransform() {
       const sx = xScale(s.born);
       const ex = xScale(t.born);
       const isHighlighted = selectedId && (d.source === selectedId || d.target === selectedId);
-      const edgeRadius = NODE_RADIUS + (isHighlighted ? 5.5 : 3.5);
-      const geom = getEdgeGeometry(sx, s.y, ex, t.y, edgeRadius);
+      const tipRadius = NODE_RADIUS + (isHighlighted ? 2.5 : 1.5);
+      const geom = getEdgeGeometry(sx, s.y, ex, t.y, tipRadius);
       return `translate(${geom.tipX}, ${geom.tipY}) rotate(${geom.angleDeg})`;
     });
 
