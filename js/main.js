@@ -91,6 +91,12 @@ function initEvents() {
     clearSelection({ clearMatchingSearch: true });
   });
 
+  canvasWrap?.addEventListener("selectstart", (event) => {
+    if (currentView === "canvas") {
+      event.preventDefault();
+    }
+  });
+
   canvasWrap?.addEventListener("mousedown", (event) => {
     if (event.button !== 0 || currentView !== "canvas") return;
     if (event.target.closest("g.node, button, a, input, .timeline-sticky-header")) return;
@@ -189,6 +195,8 @@ function initEvents() {
     if (!originalSvg) return;
 
     const clone = originalSvg.cloneNode(true);
+    clone.querySelectorAll("rect.node-hit-area").forEach((el) => el.remove());
+
     const rootStyle = getComputedStyle(document.documentElement);
     const masterColor = rootStyle.getPropertyValue("--master").trim() || "#1d4ed8";
     const friendColor = rootStyle.getPropertyValue("--friend").trim() || "#15803d";
