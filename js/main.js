@@ -31,24 +31,39 @@ function touchDistance(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 }
 
+function forcePanelClosed() {
+  const panel = document.getElementById("detailPanel");
+  if (!panel) return;
+  panel.classList.remove("has-selection");
+  panel.innerHTML = "";
+}
+
 function safeClearSelection(options = {}) {
   if (typeof clearSelection === "function") {
     clearSelection(options);
-    return;
-  }
-  try {
-    selectedId = null;
-  } catch (_) {}
-  try {
-    locatedId = null;
-  } catch (_) {}
-  if (options.clearMatchingSearch) {
+  } else {
     try {
-      matchingSearchIds = new Set();
+      selectedId = null;
     } catch (_) {}
+    try {
+      locatedId = null;
+    } catch (_) {}
+    if (options.clearMatchingSearch) {
+      try {
+        matchingSearchIds = new Set();
+      } catch (_) {}
+    }
+    if (typeof updateHighlightState === "function") updateHighlightState();
+    if (typeof renderDetailPanel === "function") renderDetailPanel();
   }
-  if (typeof updateHighlightState === "function") updateHighlightState();
-  if (typeof renderDetailPanel === "function") renderDetailPanel();
+
+  try {
+    if (!selectedId) {
+      forcePanelClosed();
+    }
+  } catch (_) {
+    forcePanelClosed();
+  }
 }
 
 function safeStopMousePan() {
@@ -127,6 +142,7 @@ function initEvents() {
 
   document.getElementById("detailPanel")?.addEventListener("click", (event) => {
     if (event.target.closest(".close-panel-btn")) {
+      event.stopPropagation();
       safeClearSelection({ clearMatchingSearch: true });
       return;
     }
@@ -160,7 +176,7 @@ function initEvents() {
 
   canvasWrap?.addEventListener("mousedown", (event) => {
     if (event.button !== 0 || currentView !== "canvas") return;
-    if (event.target.closest("g.node, button, a, input, .timeline-sticky-header")) return;
+    if (event.target.closest("g.node, button, a, input, .timeline-sticky-header, #detailPanel")) return;
 
     try {
       isMousePanning = true;
