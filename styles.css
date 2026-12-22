@@ -5,9 +5,9 @@
   --ink: #1c1917;
   --muted: #57534e;
   --accent: #8c2d19;
-  --master: #1d4ed8; /* kék: mester–tanítvány */
-  --friend: #15803d; /* zöld: barátság / alkotótárs */
-  --family: #be185d; /* élénk magenta/mályva: családi / párkapcsolati */
+  --master: #1d4ed8;
+  --friend: #15803d;
+  --family: #be185d;
 }
 
 * {
@@ -1031,8 +1031,8 @@ body:has(.workspace[data-view="list"]) .legend {
   }
 
   .workspace:has(.detail-panel.has-selection) .canvas-wrap {
-    padding-bottom: 50dvh;
-    scroll-padding-bottom: 52dvh;
+    padding-bottom: 44dvh;
+    scroll-padding-bottom: 46dvh;
   }
 
   .detail-panel:not(.has-selection) {
@@ -1044,15 +1044,15 @@ body:has(.workspace[data-view="list"]) .legend {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px));
     z-index: 40;
     height: auto;
-    max-height: 48dvh;
+    max-height: 44dvh;
     background: var(--panel);
     border-left: 0;
     border-top: 2px solid var(--accent);
     border-radius: 14px 14px 0 0;
-    padding: 12px 14px 86px;
+    padding: 12px 14px 14px;
     overflow-y: auto;
     box-shadow: 0 -8px 28px rgba(28, 25, 23, 0.16);
   }
