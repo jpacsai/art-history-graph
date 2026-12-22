@@ -83,13 +83,15 @@ function initEvents() {
     if (targetId) focusNode(targetId, { center: true });
   });
 
-  svg.on("click", () => {
-    if (suppressNextCanvasClick) {
-      suppressNextCanvasClick = false;
-      return;
-    }
-    clearSelection({ clearMatchingSearch: true });
-  });
+  if (typeof svg !== "undefined" && svg && typeof svg.on === "function") {
+    svg.on("click", () => {
+      if (suppressNextCanvasClick) {
+        suppressNextCanvasClick = false;
+        return;
+      }
+      clearSelection({ clearMatchingSearch: true });
+    });
+  }
 
   canvasWrap?.addEventListener("selectstart", (event) => {
     if (currentView === "canvas") {
@@ -191,7 +193,7 @@ function initEvents() {
 
   document.getElementById("exportSvgBtn")?.addEventListener("click", () => {
     closeMoreMenu();
-    const originalSvg = svg.node();
+    const originalSvg = typeof svg !== "undefined" ? svg.node() : null;
     if (!originalSvg) return;
 
     const clone = originalSvg.cloneNode(true);
