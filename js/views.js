@@ -121,7 +121,7 @@ function renderDetailPanel() {
       const target = byId.get(edge.target);
       relations.push({
         type: edge.type,
-        dir: edge.type === "master" ? "tanítványa" : "irányított",
+        dir: edge.type === "master" ? "tanítványa" : "",
         targetId: target.id,
         targetName: target.name
       });
@@ -129,7 +129,7 @@ function renderDetailPanel() {
       const source = byId.get(edge.source);
       relations.push({
         type: edge.type,
-        dir: edge.type === "master" ? "mestere" : "kapcsolt",
+        dir: edge.type === "master" ? "mestere" : "",
         targetId: source.id,
         targetName: source.name
       });
@@ -144,8 +144,7 @@ function renderDetailPanel() {
     ? `<ul class="rel-list">${relations.map((rel) => `
         <li>
           <span class="rel-type">${escapeHtml(getRelationLabel(rel.type))}:</span>
-          <button type="button" class="rel-link" data-artist-id="${escapeHtml(rel.targetId)}">${escapeHtml(rel.targetName)}</button>
-          <span class="rel-dir">(${escapeHtml(rel.dir)})</span>
+          <button type="button" class="rel-link" data-artist-id="${escapeHtml(rel.targetId)}">${escapeHtml(rel.targetName)}</button>${rel.dir ? ` <span class="rel-dir">(${escapeHtml(rel.dir)})</span>` : ""}
         </li>
       `).join("")}</ul>`
     : `<ul class="rel-list"><li>Nincs rögzített kapcsolat.</li></ul>`;
