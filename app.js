@@ -524,6 +524,38 @@ function updateSortButtons() {
   if (nameBtn) nameBtn.textContent = sortBy === "name" ? `Név ${arrow}` : "Név";
 }
 
+function escapeAttr(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function isSafeExternalUrl(url) {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch (_) {
+    return false;
+  }
+}
+
+function getWikipediaUrl(artist) {
+  if (isSafeExternalUrl(artist.wikipedia)) return artist.wikipedia.trim();
+  const lang = artist.hungarian ? "hu" : "en";
+  return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(artist.name)}`;
+}
+
+function getWikiArtUrl(artist) {
+  if (isSafeExternalUrl(artist.wikiart)) return artist.wikiart.trim();
+  return `https://www.wikiart.org/en/Search/${encodeURIComponent(artist.name)}`;
+}
+
 function renderArtistList() {
   updateSortButtons();
   const container = document.getElementById("artistListContainer");
@@ -564,6 +596,8 @@ function renderArtistList() {
         : "";
       const notePart = artist.note || "";
       const line2 = [notePart, pronPart].filter(Boolean).join(" · ");
+      const wikiUrl = getWikipediaUrl(artist);
+      const wikiArtUrl = getWikiArtUrl(artist);
 
       return `
         <div class="artist-row ${artist.id === selectedId ? "is-selected" : ""}">
@@ -574,6 +608,26 @@ function renderArtistList() {
               ${metaParts ? `<span class="artist-meta">${escapeAttr(metaParts)}</span>` : ""}
             </div>
             <div class="artist-row-line2">${escapeAttr(line2 || "—")}</div>
+            <div class="list-ext-links">
+              <a
+                href="${escapeAttr(wikiUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ext-link-chip"
+                title="${artist.wikipedia ? "Wikipédia-oldal megnyitása" : "Keresés a Wikipédián"}"
+              >
+                Wikipédia ↗
+              </a>
+              <a
+                href="${escapeAttr(wikiArtUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ext-link-chip"
+                title="${artist.wikiart ? "WikiArt-oldal megnyitása" : "Keresés a WikiArton"}"
+              >
+                WikiArt ↗
+              </a>
+            </div>
           </div>
           <button type="button" class="locate-btn" data-locate-id="${escapeAttr(artist.id)}">
             Megjelenítés
@@ -614,21 +668,6 @@ function updateSelection() {
   if (currentView === "list") {
     renderArtistList();
   }
-}
-
-function escapeAttr(value) {
-  return String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
-
-function getWikipediaUrl(artist) {
-  if (artist.wikipedia) return artist.wikipedia;
-  const lang = artist.hungarian ? "hu" : "en";
-  return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(artist.name)}`;
-}
-
-function getWikiArtUrl(artist) {
-  if (artist.wikiart) return artist.wikiart;
-  return `https://www.wikiart.org/en/Search/${encodeURIComponent(artist.name)}`;
 }
 
 function renderDetailPanel() {
@@ -682,10 +721,12 @@ function renderDetailPanel() {
     })
     .join("");
 
+  const hasDirectWiki = isSafeExternalUrl(artist.wikipedia);
+  const hasDirectWikiArt = isSafeExternalUrl(artist.wikiart);
   const wikiUrl = getWikipediaUrl(artist);
-  const wikiLabel = artist.wikipedia ? "Wikipédia-oldal" : "Keresés a Wikipédián";
+  const wikiLabel = hasDirectWiki ? "Wikipédia-oldal" : "Wikipédia-keresés";
   const wikiArtUrl = getWikiArtUrl(artist);
-  const wikiArtLabel = artist.wikiart ? "WikiArt-oldal" : "Keresés a WikiArton";
+  const wikiArtLabel = hasDirectWikiArt ? "WikiArt-oldal" : "WikiArt-keresés";
 
   panel.innerHTML = `
     <div class="panel-card">
@@ -721,12 +762,12 @@ function renderDetailPanel() {
       ${artist.note ? `<p class="note mt-3">${escapeAttr(artist.note)}</p>` : ""}
       <h3 class="mt-4">Kapcsolatok</h3>
       <ul class="rel-list">${rels || "<li>Nincs rögzített kapcsolat.</li>"}</ul>
-      <p class="mt-3 flex flex-wrap gap-3">
+      <div class="external-links">
         <a
           href="${escapeAttr(wikiUrl)}"
           target="_blank"
           rel="noopener noreferrer"
-          class="rel-link"
+          class="ext-link-btn ${hasDirectWiki ? "is-direct" : "is-fallback"}"
         >
           ${escapeAttr(wikiLabel)} ↗
         </a>
@@ -734,11 +775,11 @@ function renderDetailPanel() {
           href="${escapeAttr(wikiArtUrl)}"
           target="_blank"
           rel="noopener noreferrer"
-          class="rel-link"
+          class="ext-link-btn ${hasDirectWikiArt ? "is-direct" : "is-fallback"}"
         >
           ${escapeAttr(wikiArtLabel)} ↗
         </a>
-      </p>
+      </div>
     </div>`;
 }
 
