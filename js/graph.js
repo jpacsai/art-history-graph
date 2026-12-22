@@ -4,6 +4,7 @@ const eraBandsLayer = d3.select("#eraBandsLayer");
 const gridLayer = d3.select("#gridLayer");
 const edgesLayer = d3.select("#edgesLayer");
 const nodesLayer = d3.select("#nodesLayer");
+const arrowsLayer = d3.select("#arrowsLayer");
 const stickyEras = d3.select("#stickyEras");
 const stickyYears = d3.select("#stickyYears");
 
@@ -273,26 +274,42 @@ function cubicBezierPoint(p0, p1, p2, p3, t) {
   };
 }
 
-function getTrimmedEdgePath(sx, sy, ex, ey, trimRadius) {
+function cubicBezierTangent(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  return {
+    x: 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
+    y: 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y)
+  };
+}
+
+function getEdgeGeometry(sx, sy, ex, ey, edgeRadius) {
   const midX = (sx + ex) / 2;
   const p0 = { x: sx, y: sy };
   const p1 = { x: midX, y: sy };
   const p2 = { x: midX, y: ey };
   const p3 = { x: ex, y: ey };
 
-  // Visszafelé haladva megkeressük a célkör peremén kívüli első pontot,
-  // így a nyílhegy csúcsa nem bújik a kör alá, és a görbe érintőjét követi.
+  let tHit = 0.92;
   let endPt = p3;
-  for (let i = 1; i <= 40; i += 1) {
-    const t = 1 - i / 40;
+  for (let i = 1; i <= 120; i += 1) {
+    const t = 1 - i / 120;
     const pt = cubicBezierPoint(p0, p1, p2, p3, t);
-    if (Math.hypot(pt.x - ex, pt.y - ey) >= trimRadius) {
+    if (Math.hypot(pt.x - ex, pt.y - ey) >= edgeRadius) {
+      tHit = t;
       endPt = pt;
       break;
     }
   }
 
-  return `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${endPt.x} ${endPt.y}`;
+  const tan = cubicBezierTangent(p0, p1, p2, p3, tHit);
+  const angleDeg = (Math.atan2(tan.y, tan.x) * 180) / Math.PI;
+
+  return {
+    path: `M ${p0.x} ${p0.y} C ${p1.x} ${p1.y}, ${p2.x} ${p2.y}, ${endPt.x} ${endPt.y}`,
+    tipX: endPt.x,
+    tipY: endPt.y,
+    angleDeg
+  };
 }
 
 function renderGraph() {
@@ -388,11 +405,13 @@ function applyTransform() {
     .text((y) => y);
 
   const validEdges = graphData.edges.filter((e) => byId.has(e.source) && byId.has(e.target));
+  const masterEdges = validEdges.filter((e) => e.type === "master");
+
   edgesLayer.selectAll("path")
     .data(validEdges)
     .join("path")
     .attr("class", (d) => `edge edge-${d.type}`)
-    .attr("marker-end", (d) => (d.type === "master" ? "url(#arrow-master)" : null))
+    .attr("marker-end", null)
     .attr("d", (d) => {
       const s = byId.get(d.source);
       const t = byId.get(d.target);
@@ -406,9 +425,31 @@ function applyTransform() {
         return `M ${sx} ${s.y} C ${midX} ${s.y}, ${midX} ${t.y}, ${ex} ${t.y}`;
       }
 
-      const strokeBoost = selectedId && (d.source === selectedId || d.target === selectedId) ? 2 : 0;
-      const trimRadius = NODE_RADIUS + ARROW_CLEARANCE + strokeBoost;
-      return getTrimmedEdgePath(sx, s.y, ex, t.y, trimRadius);
+      const isHighlighted = selectedId && (d.source === selectedId || d.target === selectedId);
+      const edgeRadius = NODE_RADIUS + (isHighlighted ? 5.5 : 3.5);
+      return getEdgeGeometry(sx, s.y, ex, t.y, edgeRadius).path;
+    });
+
+  arrowsLayer.selectAll("polygon.edge-arrow")
+    .data(masterEdges, (d) => `${d.source}->${d.target}`)
+    .join("polygon")
+    .attr("class", (d) => {
+      const isHighlighted = selectedId && (d.source === selectedId || d.target === selectedId);
+      const isDimmed = selectedId && !isHighlighted;
+      return `edge-arrow${isHighlighted ? " is-highlighted" : ""}${isDimmed ? " is-dimmed" : ""}`;
+    })
+    .attr("points", "-10,-4.5 0,0 -10,4.5")
+    .attr("transform", (d) => {
+      const s = byId.get(d.source);
+      const t = byId.get(d.target);
+      if (!s || !t) return "";
+
+      const sx = xScale(s.born);
+      const ex = xScale(t.born);
+      const isHighlighted = selectedId && (d.source === selectedId || d.target === selectedId);
+      const edgeRadius = NODE_RADIUS + (isHighlighted ? 5.5 : 3.5);
+      const geom = getEdgeGeometry(sx, s.y, ex, t.y, edgeRadius);
+      return `translate(${geom.tipX}, ${geom.tipY}) rotate(${geom.angleDeg})`;
     });
 
   nodesLayer.selectAll("g.node")
