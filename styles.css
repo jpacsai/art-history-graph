@@ -492,7 +492,10 @@ body {
 
 .edge-arrow {
   fill: var(--master);
-  opacity: 0.72;
+  stroke: var(--master);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  opacity: 0.92;
   pointer-events: none;
   transition: opacity 0.18s ease;
 }
@@ -502,7 +505,7 @@ body {
 }
 
 .edge-arrow.is-dimmed {
-  opacity: 0.22;
+  opacity: 0.25;
 }
 
 .node.is-hungarian circle {
